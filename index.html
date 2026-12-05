@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Уют рядом — площадка объявлений</title>
+<meta name="description" content="Уют рядом — покупайте и продавайте рядом с вами. Удобно, быстро и просто.">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+  .card-hover { transition: transform .2s ease, box-shadow .2s ease; }
+  .card-hover:hover { transform: translateY(-4px); box-shadow: 0 12px 30px rgba(0,0,0,.08); }
+  .toast-show { opacity: 1 !important; transform: translate(-50%, 0) !important; }
+  input:focus, select:focus, textarea:focus { outline: none; box-shadow: 0 0 0 3px rgba(37,99,235,.15); border-color: #2563eb; }
+  .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  details > summary { list-style: none; }
+  details > summary::-webkit-details-marker { display: none; }
+  details[open] summary .chev { transform: rotate(45deg); }
+  .msg-bubble-user { background: #2563eb; color: #fff; border-bottom-right-radius: 4px; }
+  .msg-bubble-other { background: #fff; color: #111827; border: 1px solid #e5e7eb; border-bottom-left-radius: 4px; }
+
+  .feature-card { transition: transform .3s cubic-bezier(.4,0,.2,1), box-shadow .3s, border-color .3s; }
+  .feature-card:hover { transform: translateY(-6px); box-shadow: 0 20px 40px -12px rgba(0,0,0,.12); border-color: transparent; }
+  .feature-card .feature-icon { transition: transform .3s cubic-bezier(.4,0,.2,1); }
+  .feature-card:hover .feature-icon { transform: scale(1.12) rotate(-4deg); }
+  
+  /* Стили для иконки глазика */
+  .pw-wrap { position: relative; }
+  .pw-wrap input { padding-right: 2.5rem !important; }
+  .toggle-pw { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: #9ca3af; font-size: 1.1rem; }
+  .toggle-pw:hover { color: #4b5563; }
+</style>
+</head>
+<body class="bg-gray-50 text-gray-900 antialiased min-h-screen flex flex-col">
+
+<header class="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-gray-200">
+  <div class="max-w-7xl mx-auto px-4 h-16 flex items-center gap-4">
+    <a href="#/" class="flex items-center gap-2.5 text-lg font-bold tracking-tight flex-none">
+      <!-- Встроенный логотип (SVG), повторяющий ваш -->
+      <span class="w-10 h-10 rounded-xl overflow-hidden flex-none shadow-sm bg-orange-500 grid place-items-center" id="logoBox">
+        <svg viewBox="0 0 100 100" class="w-full h-full">
+          <rect width="100" height="100" fill="#f97316" />
+          <rect x="4" y="4" width="92" height="92" rx="12" fill="none" stroke="#fff" stroke-width="2" />
+          <path d="M20 45 L50 20 L80 45" stroke="#1f2937" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M25 45 L25 80 L75 80 L75 45" stroke="#1f2937" stroke-width="6" fill="none" stroke-linejoin="round"/>
+          <rect x="30" y="45" width="16" height="35" fill="#5c2e16" stroke="#1f2937" stroke-width="2"/>
+          <circle cx="43" cy="62" r="1.5" fill="#fff"/>
+          <rect x="46" y="35" width="7" height="7" rx="1" fill="#f97316"/>
+          <rect x="55" y="35" width="7" height="7" rx="1" fill="#f97316"/>
+          <rect x="46" y="44" width="7" height="7" rx="1" fill="#f97316"/>
+          <rect x="55" y="44" width="7" height="7" rx="1" fill="#f97316"/>
+          <text x="60" y="55" font-family="Arial, sans-serif" font-weight="900" font-size="14" fill="#1f2937" text-anchor="middle">УЮТ</text>
+          <rect x="46" y="62" width="42" height="14" rx="7" fill="#f97316"/>
+          <text x="67" y="72" font-family="Arial, sans-serif" font-weight="900" font-size="9" fill="#fff" text-anchor="middle">рядом</text>
+        </svg>
+      </span>
+      <span class="hidden sm:inline text-gray-900">Уют <span class="text-blue-600">рядом</span></span>
+    </a>
+    <nav class="hidden md:flex items-center gap-1 text-sm font-medium flex-1" id="mainNav">
+      <a href="#/" data-nav="/" class="px-3 py-2 rounded-lg hover:bg-gray-100">Главная</a>
+      <a href="#/catalog" data-nav="/catalog" class="px-3 py-2 rounded-lg hover:bg-gray-100">Каталог</a>
+      <a href="#/about" data-nav="/about" class="px-3 py-2 rounded-lg hover:bg-gray-100">О нас</a>
+      <a href="#/contacts" data-nav="/contacts" class="px-3 py-2 rounded-lg hover:bg-gray-100">Контакты</a>
+      <a href="#/help" data-nav="/help" class="px-3 py-2 rounded-lg hover:bg-gray-100">Помощь</a>
+    </nav>
+    <div class="ml-auto flex items-center gap-2" id="headerActions"></div>
+    <button id="burger" class="md:hidden p-2 rounded-lg border border-gray-200 flex-none" aria-label="Меню">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+  </div>
+  <div id="mobileNav" class="hidden md:hidden border-t border-gray-200 bg-white px-4 py-3 flex-col gap-1 text-sm font-medium"></div>
+</header>
+
+<main id="app" class="flex-1"></main>
+
+<footer class="bg-white border-t border-gray-200 mt-16">
+  <div class="max-w-7xl mx-auto px-4 py-8 text-sm text-gray-500 flex flex-col md:flex-row justify-between gap-4">
+    <div>© <span id="year"></span> «Уют рядом». Все права защищены.</div>
+    <div class="flex gap-4 flex-wrap">
+      <a href="#/about" class="hover:text-blue-600">О нас</a>
+      <a href="#/contacts" class="hover:text-blue-600">Контакты</a>
+      <a href="#/help" class="hover:text-blue-600">Помощь</a>
+    </div>
+  </div>
+</footer>
+
+<div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 px-5 py-3 rounded-xl shadow-lg text-white font-medium opacity-0 pointer-events-none transition-all duration-300 z-50"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const money = (n) => new Intl.NumberFormat('ru-RU').format(Math.round(Number(n) || 0)) + ' ₽';
+  const fmtDate = (s) => s ? new Date(s).toLocaleDateString('ru-RU', { day: '2-digit', month: 'long', year: 'numeric' }) : '';
+  const fmtDT = (s) => s ? new Date(s).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const nowISO = () => new Date().toISOString();
+
+  const TYPES = ['Межкомнатная','Входная','Металлическая','Деревянная','Стеклянная','Раздвижная','Другая'];
+  const CONDITIONS = ['Новая','Отличное состояние','Хорошее состояние','Б/у','Требует ремонта'];
+
+  const store = {
+    get(k, d) { try { const r = localStorage.getItem('dr_' + k); return r ? JSON.parse(r) : d; } catch { return d; } },
+    set(k, v) {
+      try { localStorage.setItem('dr_' + k, JSON.stringify(v)); return true; }
+      catch (e) {
+        if (e && (e.name === 'QuotaExceededError' || /quota/i.test(e.message || ''))) {
+          toast('Память браузера переполнена. Удалите старые объявления или фото.', 'error');
+        } else { toast('Ошибка сохранения: ' + e.message, 'error'); }
+        return false;
+      }
+    },
+    del(k) { localStorage.removeItem('dr_' + k); }
+  };
+
+  function simpleHash(str) {
+    let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (let i = 0; i < str.length; i++) {
+      const ch = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
+  }
+  function genSalt() {
+    const arr = new Uint8Array(16);
+    (crypto.getRandomValues || crypto.randomFillSync)(arr);
+    return Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  function hashPw(pw, salt) { return simpleHash(salt + ':' + pw + ':' + salt); }
+
+  const _OWNER_CHARS = [76,105,97,110,97,49,57,56,50,46,1088,1091];
+  function isOwnerCode(input) {
+    const expected = String.fromCharCode.apply(null, _OWNER_CHARS);
+    const a = String(input ?? '').trim();
+    if (a.length !== expected.length) return false;
+    let diff = 0;
+    for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ expected.charCodeAt(i);
+    return diff === 0;
+  }
+
+  const DATA = {
+    users: () => store.get('users', []),
+    saveUsers: (v) => store.set('users', v),
+    listings: () => store.get('listings', []),
+    saveListings: (v) => store.set('listings', v),
+    session: () => store.get('session', null),
+    saveSession: (v) => store.set('session', v),
+    favorites: () => store.get('favorites', {}),
+    saveFavorites: (v) => store.set('favorites', v),
+    history: () => store.get('history', {}),
+    saveHistory: (v) => store.set('history', v),
+    notifications: () => store.get('notifications', {}),
+    saveNotifications: (v) => store.set('notifications', v),
+    settings: () => store.get('settings', {}),
+    saveSettings: (v) => store.set('settings', v),
+    threads: () => store.get('threads', []),
+    saveThreads: (v) => store.set('threads', v)
+  };
+
+  const SITE_DEFAULTS = {
+    siteTitle: 'Уют рядом',
+    heroTitle: 'Найдите товар, который подходит именно вам!',
+    heroSubtitle: 'Покупайте и продавайте рядом с вами. Удобно, быстро и просто.',
+    aboutText: '«Уют рядом» — это удобная площадка объявлений. Мы собираем актуальные предложения в одном месте: межкомнатные и входные двери, металлические, деревянные, стеклянные и раздвижные модели. Каждое объявление содержит реальные фотографии, подробное описание, цену и город продажи.',
+    contactPhone: '+7 (918) 495-53-37'
+  };
+  const getSettings = () => ({ ...SITE_DEFAULTS, ...(DATA.settings() || {}) });
+
+  function currentUser() {
+    const s = DATA.session();
+    if (!s || !s.userId) return null;
+    return DATA.users().find(u => u.id === s.userId) || null;
+  }
+  function getUnreadCount() {
+    const u = currentUser();
+    if (!u) return 0;
+    return (DATA.notifications()[u.id] || []).filter(n => !n.isRead).length;
+  }
+  function getUnreadMessages(userId) {
+    let c = 0;
+    DATA.threads().forEach(t => {
+      if (t.buyerId === userId || t.sellerId === userId) {
+        t.messages.forEach(m => { if (m.senderId !== userId && !m.isRead) c++; });
+      }
+    });
+    return c;
+  }
+  function register({ email, password, password2, ownerCode }) {
+    email = String(email || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw new Error('Введите корректный адрес почты');
+    if (!password || password.length < 6) throw new Error('Пароль должен быть не короче 6 символов');
+    if (password !== password2) throw new Error('Пароли не совпадают');
+    
+    const users = DATA.users();
+    if (users.some(u => u.email === email)) throw new Error('Пользователь с такой почтой уже зарегистрирован');
+    
+    const salt = genSalt();
+    const role = isOwnerCode(ownerCode) ? 'owner' : 'user';
+    const user = { id: uid(), email, salt, passwordHash: hashPw(password, salt), role, createdAt: nowISO() };
+    users.push(user);
+    
+    if (!DATA.saveUsers(users)) throw new Error('Не удалось сохранить пользователя. Возможно, память браузера заполнена.');
+    
+    DATA.saveSession({ userId: user.id });
+    notify(user.id, role === 'owner' ? 'Добро пожаловать! Вам присвоена роль владельца сайта.' : 'Добро пожаловать на площадку «Уют рядом»!');
+    return user;
+  }
+  function login({ email, password }) {
+    email = String(email || '').trim().toLowerCase();
+    const u = DATA.users().find(x => x.email === email);
+    if (!u) throw new Error('Неверная почта или пароль');
+    if (hashPw(password, u.salt) !== u.passwordHash) throw new Error('Неверная почта или пароль');
+    DATA.saveSession({ userId: u.id });
+    return u;
+  }
+  function logout() { DATA.del('session'); }
+  function changePassword(cur, n1, n2) {
+    const u = currentUser();
+    if (!u) throw new Error('Необходимо войти');
+    if (hashPw(cur, u.salt) !== u.passwordHash) throw new Error('Текущий пароль неверен');
+    if (!n1 || n1.length < 6) throw new Error('Новый пароль — не менее 6 символов');
+    if (n1 !== n2) throw new Error('Новые пароли не совпадают');
+    const users = DATA.users();
+    const i = users.findIndex(x => x.id === u.id);
+    users[i].salt = genSalt();
+    users[i].passwordHash = hashPw(n1, users[i].salt);
+    DATA.saveUsers(users);
+  }
+
+  function notify(userId, text) {
+    const all = DATA.notifications();
+    if (!all[userId]) all[userId] = [];
+    all[userId].unshift({ id: uid(), text, isRead: false, createdAt: nowISO() });
+    DATA.saveNotifications(all);
+  }
+  function markNotifRead() {
+    const u = currentUser();
+    if (!u) return;
+    const all = DATA.notifications();
+    if (!all[u.id]) return;
+    all[u.id].forEach(n => n.isRead = true);
+    DATA.saveNotifications(all);
+  }
+
+  function createListing(data, userId) {
+    const listings = DATA.listings();
+    const listing = {
+      id: uid(), userId,
+      title: String(data.title || '').trim(),
+      price: Number(data.price) || 0,
+      description: String(data.description || '').trim(),
+      doorType: data.doorType || 'Другая',
+      condition: data.condition || 'Новая',
+      material: String(data.material || '').trim(),
+      color: String(data.color || '').trim(),
+      size: String(data.size || '').trim(),
+      city: String(data.city || '').trim(),
+      photos: Array.isArray(data.photos) ? data.photos : [],
+      createdAt: nowISO(), updatedAt: nowISO()
+    };
+    listings.push(listing);
+    DATA.saveListings(listings);
+    return listing;
+  }
+  function updateListing(id, data) {
+    const listings = DATA.listings();
+    const i = listings.findIndex(l => l.id === id);
+    if (i === -1) throw new Error('Объявление не найдено');
+    listings[i] = { ...listings[i], ...data, updatedAt: nowISO() };
+    DATA.saveListings(listings);
+    return listings[i];
+  }
+  function deleteListing(id) {
+    DATA.saveListings(DATA.listings().filter(l => l.id !== id));
+    const f = DATA.favorites();
+    Object.keys(f).forEach(k => f[k] = f[k].filter(x => x !== id));
+    DATA.saveFavorites(f);
+    const h = DATA.history();
+    Object.keys(h).forEach(k => h[k] = h[k].filter(x => x.listingId !== id));
+    DATA.saveHistory(h);
+  }
+  function filterListings({ q, type, condition, material, color, city, min, max, sort }) {
+    let list = DATA.listings().slice();
+    if (q) { const lq = String(q).toLowerCase(); list = list.filter(l => l.title.toLowerCase().includes(lq) || l.description.toLowerCase().includes(lq)); }
+    if (type) list = list.filter(l => l.doorType === type);
+    if (condition) list = list.filter(l => l.condition === condition);
+    if (material) list = list.filter(l => l.material.toLowerCase().includes(material.toLowerCase()));
+    if (color) list = list.filter(l => l.color.toLowerCase().includes(color.toLowerCase()));
+    if (city) list = list.filter(l => l.city.toLowerCase().includes(city.toLowerCase()));
+    if (min !== '' && min != null && !isNaN(min)) list = list.filter(l => l.price >= Number(min));
+    if (max !== '' && max != null && !isNaN(max)) list = list.filter(l => l.price <= Number(max));
+    if (sort === 'price_asc') list.sort((a, b) => a.price - b.price);
+    else if (sort === 'price_desc') list.sort((a, b) => b.price - a.price);
+    else list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return list;
+  }
+
+  function toggleFavorite(id) {
+    const u = currentUser();
+    if (!u) { toast('Войдите, чтобы добавлять в избранное'); location.hash = '#/login'; return undefined; }
+    const f = DATA.favorites();
+    if (!f[u.id]) f[u.id] = [];
+    const i = f[u.id].indexOf(id);
+    if (i >= 0) { f[u.id].splice(i, 1); DATA.saveFavorites(f); return false; }
+    f[u.id].push(id);
+    DATA.saveFavorites(f);
+    const l = DATA.listings().find(x => x.id === id);
+    if (l && l.userId !== u.id) notify(l.userId, 'Ваше объявление «' + l.title + '» добавлено в избранное.');
+    return true;
+  }
+  function isFavorite(id) {
+    const u = currentUser();
+    if (!u) return false;
+    return (DATA.favorites()[u.id] || []).includes(id);
+  }
+  function recordView(id) {
+    const u = currentUser();
+    if (!u) return;
+    const h = DATA.history();
+    if (!h[u.id]) h[u.id] = [];
+    h[u.id] = h[u.id].filter(x => x.listingId !== id);
+    h[u.id].unshift({ listingId: id, viewedAt: nowISO() });
+    h[u.id] = h[u.id].slice(0, 50);
+    DATA.saveHistory(h);
+  }
+
+  function findThread(listingId, buyerId) {
+    return DATA.threads().find(t => t.listingId === listingId && t.buyerId === buyerId);
+  }
+  function findOrCreateThread(listingId, buyerId, sellerId) {
+    const threads = DATA.threads();
+    let t = threads.find(x => x.listingId === listingId && x.buyerId === buyerId);
+    if (!t) {
+      t = { id: uid(), listingId, buyerId, sellerId, messages: [], createdAt: nowISO(), updatedAt: nowISO() };
+      threads.push(t);
+      DATA.saveThreads(threads);
+    }
+    return t;
+  }
+  function sendMessage(threadId, senderId, text) {
+    text = String(text || '').trim();
+    if (!text) throw new Error('Введите текст сообщения');
+    const threads = DATA.threads();
+    const t = threads.find(x => x.id === threadId);
+    if (!t) throw new Error('Диалог не найден');
+    const m = { id: uid(), senderId, text, createdAt: nowISO(), isRead: false };
+    t.messages.push(m);
+    t.updatedAt = nowISO();
+    DATA.saveThreads(threads);
+    const recipientId = senderId === t.buyerId ? t.sellerId : t.buyerId;
+    if (recipientId) notify(recipientId, 'Новое сообщение по объявлению');
+    return m;
+  }
+  function markThreadRead(threadId, userId) {
+    const threads = DATA.threads();
+    const t = threads.find(x => x.id === threadId);
+    if (!t) return;
+    let changed = false;
+    t.messages.forEach(m => { if (m.senderId !== userId && !m.isRead) { m.isRead = true; changed = true; } });
+    if (changed) DATA.saveThreads(threads);
+  }
+  function userThreads(userId) {
+    return DATA.threads()
+      .filter(t => t.buyerId === userId || t.sellerId === userId)
+      .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+  }
+
+  function compressImage(file, maxDim = 900, quality = 0.7) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = reject;
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = reject;
+        img.onload = () => {
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            if (width >= height) { height = Math.round(height * maxDim / width); width = maxDim; }
+            else { width = Math.round(width * maxDim / height); height = maxDim; }
+          }
+          const c = document.createElement('canvas');
+          c.width = width; c.height = height;
+          c.getContext('2d').drawImage(img, 0, 0, width, height);
+          resolve(c.toDataURL('image/jpeg', quality));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  let toastTimer;
+  function toast(msg, type = '') {
+    const el = $('#toast');
+    el.textContent = msg;
+    el.className = 'fixed bottom-6 left-1/2 -translate-x-1/2 px-5 py-3 rounded-xl shadow-lg text-white font-medium transition-all duration-300 z-50 toast-show ' +
+      (type === 'error' ? 'bg-red-600' : type === 'success' ? 'bg-emerald-600' : 'bg-gray-900');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.classList.remove('toast-show'); }, 3200);
+  }
+
+  // Обработчик для глазика
+  function bindPasswordToggles() {
+    $$('.toggle-pw').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        const targetId = btn.getAttribute('data-target');
+        const input = document.getElementById(targetId);
+        if (input) {
+          if (input.type === 'password') {
+            input.type = 'text';
+            btn.textContent = '🙈';
+          } else {
+            input.type = 'password';
+            btn.textContent = '👁️';
+          }
+        }
+      });
+    });
+  }
+
+  const routes = [
+    [/^\/$/, () => viewHome()],
+    [/^\/catalog$/, (p) => viewCatalog(p)],
+    [/^\/listing\/([^/]+)$/, (p, m) => viewListing(m[1])],
+    [/^\/login$/, () => viewLogin()],
+    [/^\/register$/, () => viewRegister()],
+    [/^\/account$/, () => viewAccount()],
+    [/^\/create$/, () => viewForm(null)],
+    [/^\/edit\/([^/]+)$/, (p, m) => viewForm(m[1])],
+    [/^\/favorites$/, () => viewFavorites()],
+    [/^\/history$/, () => viewHistory()],
+    [/^\/notifications$/, () => viewNotifications()],
+    [/^\/messages$/, () => viewMessages()],
+    [/^\/thread\/([^/]+)$/, (p, m) => viewThread(m[1], p)],
+    [/^\/about$/, () => viewAbout()],
+    [/^\/contacts$/, () => viewContacts()],
+    [/^\/help$/, () => viewHelp()],
+    [/^\/admin$/, () => viewAdmin()]
+  ];
+  function parseHash() {
+    const raw = location.hash.replace(/^#/, '') || '/';
+    const [path, query] = raw.split('?');
+    return { path: path || '/', params: new URLSearchParams(query || '') };
+  }
+  async function route() {
+    const { path, params } = parseHash();
+    window.scrollTo(0, 0);
+    for (const [re, handler] of routes) {
+      const m = path.match(re);
+      if (m) {
+        try { await handler(params, m); }
+        catch (e) { console.error(e); $('#app').innerHTML = '<div class="max-w-2xl mx-auto p-4 mt-8 bg-red-50 border border-red-200 text-red-700 rounded-xl">' + esc(e.message) + '</div>'; }
+        renderHeader();
+        updateNavActive();
+        bindPasswordToggles(); // Привязываем глазики после отрисовки
+        return;
+      }
+    }
+    $('#app').innerHTML = '<div class="max-w-md mx-auto text-center py-20 px-4"><p class="text-5xl mb-4">🔍</p><h1 class="text-2xl font-bold mb-2">Страница не найдена</h1><a href="#/" class="text-blue-600 font-semibold hover:underline">На главную</a></div>';
+    renderHeader();
+  }
+
+  function renderHeader() {
+    const u = currentUser();
+    const box = $('#headerActions');
+    const parts = [];
+
+    if (u && u.role === 'owner') parts.push('<a href="#/create" class="hidden sm:inline-flex items-center bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition">Разместить</a>');
+    else parts.push('<button id="needOwnerBtn" class="hidden sm:inline-flex items-center bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition">Разместить</button>');
+
+    if (u) {
+      const unreadN = getUnreadCount();
+      const unreadM = getUnreadMessages(u.id);
+      parts.push('<a href="#/messages" class="p-2 rounded-lg hover:bg-gray-100 relative" title="Сообщения">💬' + (unreadM ? '<span class="absolute -top-1 -right-1 bg-blue-500 text-white text-[10px] w-5 h-5 rounded-full grid place-items-center font-bold">' + (unreadM > 9 ? '9+' : unreadM) + '</span>' : '') + '</a>');
+      parts.push('<a href="#/favorites" class="p-2 rounded-lg hover:bg-gray-100" title="Избранное">❤️</a>');
+      parts.push('<a href="#/notifications" class="p-2 rounded-lg hover:bg-gray-100 relative" title="Уведомления">🔔' + (unreadN ? '<span class="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] w-5 h-5 rounded-full grid place-items-center font-bold">' + (unreadN > 9 ? '9+' : unreadN) + '</span>' : '') + '</a>');
+      parts.push('<a href="#/account" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full border border-gray-200 hover:border-gray-300 text-sm font-medium max-w-[180px]"><span class="w-7 h-7 rounded-full bg-gradient-to-br from-blue-600 to-sky-500 text-white grid place-items-center text-xs font-bold flex-none">' + esc((u.email[0] || '?').toUpperCase()) + '</span><span class="truncate">' + esc(u.email) + '</span></a>');
+      parts.push('<button id="logoutBtn" class="text-sm text-gray-500 hover:text-gray-900 px-2 py-2 hidden sm:block">Выйти</button>');
+    } else {
+      parts.push('<a href="#/login" class="text-sm font-medium px-3 sm:px-4 py-2 rounded-xl border border-gray-300 hover:border-gray-400 transition">Войти</a>');
+      parts.push('<a href="#/register" class="text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white px-3 sm:px-4 py-2 rounded-xl transition">Регистрация</a>');
+    }
+    box.innerHTML = parts.join('');
+
+    const mn = $('#mobileNav');
+    if (mn) {
+      const items = [['#/', 'Главная'], ['#/catalog', 'Каталог'], ['#/about', 'О нас'], ['#/contacts', 'Контакты'], ['#/help', 'Помощь']];
+      if (u) {
+        items.push(['#/account', 'Личный кабинет']);
+        items.push(['#/messages', 'Сообщения']);
+        items.push(['#/favorites', 'Избранное']);
+        items.push(['#/notifications', 'Уведомления']);
+        items.push(['#/history', 'История']);
+        if (u.role === 'owner') {
+          items.push(['#/create', 'Разместить']);
+          items.push(['#/admin', 'Панель владельца']);
+        }
+      }
+      mn.innerHTML = items.map(([h, l]) => '<a href="' + h + '" class="px-3 py-2 rounded-lg hover:bg-gray-100">' + l + '</a>').join('') +
+        (u ? '<button id="mobileLogout" class="text-left px-3 py-2 rounded-lg hover:bg-gray-100 text-red-600">Выйти</button>' : '');
+      const ml = $('#mobileLogout');
+      if (ml) ml.addEventListener('click', () => { logout(); toast('Вы вышли'); location.hash = '#/'; route(); });
+    }
+
+    const lo = $('#logoutBtn');
+    if (lo) lo.addEventListener('click', () => { logout(); toast('Вы вышли'); location.hash = '#/'; route(); });
+
+    const no = $('#needOwnerBtn');
+    if (no) no.addEventListener('click', () => {
+      if (!currentUser()) { toast('Сначала войдите в аккаунт'); location.hash = '#/login'; }
+      else toast('Размещение объявлений доступно только владельцу сайта', 'error');
+    });
+  }
+  function updateNavActive() {
+    const cur = parseHash().path;
+    $$('#mainNav a').forEach(a => {
+      const act = a.dataset.nav === cur;
+      a.classList.toggle('text-blue-600', act);
+      a.classList.toggle('bg-blue-50', act);
+    });
+  }
+
+  function renderCard(l) {
+    const fav = isFavorite(l.id);
+    const cover = (l.photos && l.photos.length)
+      ? '<img src="' + esc(l.photos[0]) + '" alt="' + esc(l.title) + '" class="w-full h-full object-cover" loading="lazy">'
+      : '<div class="w-full h-full grid place-items-center text-gray-400 text-sm bg-gray-100">Нет фото</div>';
+    return '<article class="bg-white border border-gray-200 rounded-2xl overflow-hidden card-hover flex flex-col">' +
+      '<a href="#/listing/' + l.id + '" class="block aspect-[4/3] relative overflow-hidden bg-gray-100">' + cover +
+        '<span class="absolute top-3 left-3 bg-white/95 backdrop-blur text-xs font-semibold px-2.5 py-1 rounded-full shadow-sm">' + esc(l.condition) + '</span>' +
+        '<button class="absolute top-2.5 right-2.5 w-9 h-9 rounded-full bg-white/95 grid place-items-center shadow-sm transition hover:scale-110" data-fav="' + l.id + '">' + (fav ? '❤️' : '🤍') + '</button>' +
+      '</a>' +
+      '<div class="p-4 flex flex-col gap-1.5 flex-1">' +
+        '<a href="#/listing/' + l.id + '" class="font-bold text-[15px] leading-snug line-clamp-2 hover:text-blue-600">' + esc(l.title) + '</a>' +
+        '<div class="text-xl font-extrabold tracking-tight">' + money(l.price) + '</div>' +
+        '<p class="text-sm text-gray-500 line-clamp-2">' + esc((l.description || '').slice(0, 100)) + '</p>' +
+        '<div class="mt-auto flex gap-3 text-xs text-gray-500 pt-2 flex-wrap"><span>📍 ' + esc(l.city || '—') + '</span><span>🚪 ' + esc(l.doorType) + '</span></div>' +
+        '<a href="#/listing/' + l.id + '" class="mt-2 block text-center border border-gray-300 hover:border-blue-600 hover:text-blue-600 font-semibold text-sm py-2 rounded-xl transition">Подробнее</a>' +
+      '</div></article>';
+  }
+  function bindCardFavs(root = document) {
+    $$('[data-fav]', root).forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault(); e.stopPropagation();
+        const active = toggleFavorite(btn.dataset.fav);
+        if (active !== undefined) {
+          btn.textContent = active ? '❤️' : '🤍';
+          if (active) toast('Добавлено в избранное', 'success');
+        }
+      });
+    });
+  }
+
+  async function viewHome() {
+    const s = getSettings();
+    const all = DATA.listings().slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const top = all.slice(0, 8);
+    const seenHero = store.get('seenHero', false);
+    const showFullHero = !seenHero;
+
+    const heroHTML = showFullHero
+      ? '<section class="bg-gradient-to-b from-white to-gray-50 border-b border-gray-200">' +
+          '<div class="max-w-4xl mx-auto px-4 py-10 sm:py-14 md:py-20 text-center">' +
+            '<span class="inline-block bg-blue-50 text-blue-600 text-xs sm:text-sm font-semibold px-4 py-1.5 rounded-full mb-4">🏡 Уют рядом — площадка объявлений</span>' +
+            '<h1 class="text-3xl sm:text-4xl md:text-6xl font-extrabold tracking-tight mb-4 leading-tight">' + esc(s.heroTitle) + '</h1>' +
+            '<p class="text-gray-500 text-base sm:text-lg max-w-2xl mx-auto mb-8">' + esc(s.heroSubtitle) + '</p>' +
+            '<form id="heroSearch" class="flex flex-col sm:flex-row gap-2 bg-white p-2 rounded-2xl border border-gray-200 shadow-sm max-w-xl mx-auto">' +
+              '<input type="search" name="q" placeholder="Например: межкомнатная дубовая…" class="flex-1 h-12 px-4 bg-transparent outline-none text-base rounded-xl">' +
+              '<button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 h-12 rounded-xl transition">Найти</button>' +
+            '</form>' +
+            (all.length ? '<p class="text-sm text-gray-500 mt-6"><b class="text-gray-900">' + all.length + '</b> ' + (all.length === 1 ? 'объявление' : all.length < 5 ? 'объявления' : 'объявлений') + ' в каталоге</p>' : '') +
+          '</div>' +
+        '</section>'
+      : '<section class="bg-gradient-to-b from-white to-gray-50 border-b border-gray-200">' +
+          '<div class="max-w-2xl mx-auto px-4 py-8 sm:py-10">' +
+            '<form id="heroSearch" class="flex flex-col sm:flex-row gap-2 bg-white p-2 rounded-2xl border border-gray-200 shadow-sm">' +
+              '<input type="search" name="q" placeholder="Поиск по названию или описанию…" class="flex-1 h-12 px-4 bg-transparent outline-none text-base rounded-xl">' +
+              '<button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 h-12 rounded-xl transition">Найти</button>' +
+            '</form>' +
+          '</div>' +
+        '</section>';
+
+    const features = [
+      { icon: '🔎', title: 'Удобный поиск', desc: 'Фильтры по цене, типу, состоянию, материалу, цвету и городу — найдите нужное за минуту.', grad: 'from-blue-500 to-sky-500' },
+      { icon: '📸', title: 'Реальные фотографии', desc: 'Каждое объявление содержит настоящие снимки товара, чтобы вы точно знали, что покупаете.', grad: 'from-purple-500 to-pink-500' },
+      { icon: '💬', title: 'Общение с продавцом', desc: 'Пишите продавцу прямо на сайте — получайте ответы и обсуждайте детали без посредников.', grad: 'from-emerald-500 to-teal-500' },
+      { icon: '❤️', title: 'Избранное', desc: 'Сохраняйте понравившиеся товары в избранное и возвращайтесь к ним в любой момент.', grad: 'from-rose-500 to-orange-500' }
+    ];
+
+    $('#app').innerHTML = heroHTML +
+      '<section class="max-w-7xl mx-auto px-4 py-10 sm:py-12">' +
+        '<div class="flex items-end justify-between mb-6 flex-wrap gap-3">' +
+          '<div><h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">Свежие объявления</h2><p class="text-sm text-gray-500 mt-1">Последние товары на площадке</p></div>' +
+          '<a href="#/catalog" class="text-sm font-semibold text-blue-600 hover:underline">Весь каталог →</a>' +
+        '</div>' +
+        (top.length
+          ? '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">' + top.map(renderCard).join('') + '</div>'
+          : '<div class="text-center py-16 sm:py-20 bg-white rounded-2xl border border-dashed border-gray-300"><p class="text-5xl mb-4">🚪</p><h3 class="text-lg sm:text-xl font-bold mb-2">Пока нет объявлений</h3><p class="text-gray-500 mb-6 text-sm sm:text-base px-4">Как только владелец опубликует первый товар, он появится здесь.</p><a href="#/register" class="inline-block bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-3 rounded-xl transition">Зарегистрироваться</a></div>') +
+      '</section>' +
+      '<section class="max-w-7xl mx-auto px-4 pb-16">' +
+        '<div class="text-center mb-8 sm:mb-10">' +
+          '<h2 class="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight mb-2">Почему выбирают «Уют рядом»</h2>' +
+          '<p class="text-sm sm:text-base text-gray-500">Всё для удобной и безопасной покупки</p>' +
+        '</div>' +
+        '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">' +
+          features.map(f =>
+            '<div class="feature-card bg-white border border-gray-200 rounded-2xl p-5 sm:p-6">' +
+              '<div class="feature-icon w-14 h-14 rounded-2xl bg-gradient-to-br ' + f.grad + ' text-white grid place-items-center text-2xl mb-4 shadow-md">' + f.icon + '</div>' +
+              '<h3 class="font-bold text-base sm:text-lg mb-2">' + f.title + '</h3>' +
+              '<p class="text-sm text-gray-500 leading-relaxed">' + f.desc + '</p>' +
+            '</div>'
+          ).join('') +
+        '</div>' +
+      '</section>';
+
+    if (showFullHero) store.set('seenHero', true);
+
+    const heroForm = $('#heroSearch');
+    if (heroForm) heroForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const q = e.target.q.value.trim();
+      location.hash = '#/catalog' + (q ? '?q=' + encodeURIComponent(q) : '');
+    });
+    bindCardFavs();
+  }
+
+  async function viewCatalog(params) {
+    const f = {
+      q: params.get('q') || '', type: params.get('type') || '', condition: params.get('condition') || '',
+      material: params.get('material') || '', color: params.get('color') || '', city: params.get('city') || '',
+      min: params.get('min') || '', max: params.get('max') || '', sort: params.get('sort') || 'new'
+    };
+    const results = filterListings(f);
+
+    $('#app').innerHTML = '<div class="max-w-7xl mx-auto px-4 py-6 sm:py-8"><div class="flex flex-col lg:flex-row gap-6">' +
+      '<aside class="lg:w-64 flex-none bg-white border border-gray-200 rounded-2xl p-5 h-fit lg:sticky lg:top-24">' +
+        '<h3 class="font-bold mb-4">Фильтры</h3><div class="space-y-4">' +
+          '<div><label class="block text-xs font-semibold text-gray-500 mb-1">Поиск</label><input id="f-q" type="search" value="' + esc(f.q) + '" placeholder="Название или описание" class="w-full h-10 px-3 border border-gray-300 rounded-lg text-sm outline-none"></div>' +
+          '<div><label class="block text-xs font-semibold text-gray-500 mb-1">Цена, ₽</label><div class="flex gap-2"><input id="f-min" type="number" min="0" placeholder="от" value="' + esc(f.min) + '" class="w-1/2 h-10 px-3 border border-gray-300 rounded-lg text-sm outline-none"><input id="f-max" type="number" min="0" placeholder="до" value="' + esc(f.max) + '" class="w-1/2 h-10 px-3 border border-gray-300 rounded-lg text-sm outline-none"></div></div>' +
+          '<div><label class="block text-xs font-semibold text-gray-500 mb-1">Тип</label><select id="f-type" class="w-full h-10 px-3 border border-gray-300 rounded-lg text-sm outline-none"><option value="">Все</option>' + TYPES.map(t => '<option value="' + esc(t) + '"' + (f.type === t ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select></div>' +
+          '<div><label class="block text-xs font-semibold text-gray-500 mb-1">Состояние</label><select id="f-cond" class="w-full h-10 px-3 border border-gray-300 rounded-lg text-sm outline-none"><option value="">Любое</option>' + CONDITIONS.map(c => '<option value="' + esc(c) + '"' + (f.condition === c ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select></div>' +
+          '<div><label class="block text-xs font-semibold text-gray-500 mb-1">Материал</label><input id="f-mat" type="text" value="' + esc(f.material) + '" placeholder="дуб, сосна, МДФ…" class="w-full h-10 px-3 border border-gray-300 rounded-lg text-sm outline-none"></div>' +
+          '<div><label class="block text-xs font-semibold text-gray-500 mb-1">Цвет</label><input id="f-color" type="text" value="' + esc(f.color) + '" placeholder="белый, венге…" class="w-full h-10 px-3 border border-gray-300 rounded-lg text-sm outline-none"></div>' +
+          '<div><label class="block text-xs font-semibold text-gray-500 mb-1">Город</label><input id="f-city" type="text" value="' + esc(f.city) + '" placeholder="Москва" class="w-full h-10 px-3 border border-gray-300 rounded-lg text-sm outline-none"></div>' +
+          '<div><label class="block text-xs font-semibold text-gray-500 mb-1">Сортировка</label><select id="f-sort" class="w-full h-10 px-3 border border-gray-300 rounded-lg text-sm outline-none"><option value="new"' + (f.sort === 'new' ? ' selected' : '') + '>Сначала новые</option><option value="price_asc"' + (f.sort === 'price_asc' ? ' selected' : '') + '>Сначала дешёвые</option><option value="price_desc"' + (f.sort === 'price_desc' ? ' selected' : '') + '>Сначала дорогие</option></select></div>' +
+          '<button id="applyFilters" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl transition">Применить</button>' +
+          '<button id="resetFilters" class="w-full text-gray-500 hover:text-gray-900 text-sm py-1">Сбросить</button>' +
+        '</div>' +
+      '</aside>' +
+      '<div class="flex-1"><div class="flex items-center justify-between mb-4 flex-wrap gap-2"><h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">Каталог</h1><span class="text-sm text-gray-500">Найдено: <b>' + results.length + '</b></span></div>' +
+        (results.length
+          ? '<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">' + results.map(renderCard).join('') + '</div>'
+          : '<div class="text-center py-16 sm:py-20 bg-white rounded-2xl border border-dashed border-gray-300"><p class="text-5xl mb-4">🔍</p><h3 class="text-lg sm:text-xl font-bold mb-2">Ничего не найдено</h3><p class="text-gray-500 mb-4 text-sm">Попробуйте изменить параметры поиска.</p><button id="resetEmpty" class="text-blue-600 font-semibold hover:underline">Сбросить фильтры</button></div>') +
+      '</div></div></div>';
+
+    const apply = () => {
+      const p = new URLSearchParams();
+      const get = (id) => $(id)?.value.trim() || '';
+      const vals = { q: get('#f-q'), type: get('#f-type'), condition: get('#f-cond'), material: get('#f-mat'), color: get('#f-color'), city: get('#f-city'), min: get('#f-min'), max: get('#f-max'), sort: get('#f-sort') };
+      Object.entries(vals).forEach(([k, v]) => { if (v && !(k === 'sort' && v === 'new')) p.set(k, v); });
+      location.hash = '#/catalog' + (p.toString() ? '?' + p.toString() : '');
+    };
+    $('#applyFilters').addEventListener('click', apply);
+    $('#f-q').addEventListener('keydown', e => { if (e.key === 'Enter') apply(); });
+    $('#resetFilters').addEventListener('click', () => location.hash = '#/catalog');
+    const re = $('#resetEmpty');
+    if (re) re.addEventListener('click', () => location.hash = '#/catalog');
+
+    bindCardFavs();
+  }
+
+  async function viewListing(id) {
+    const L = DATA.listings().find(l => l.id === id);
+    if (!L) {
+      $('#app').innerHTML = '<div class="max-w-md mx-auto text-center py-20 px-4"><p class="text-5xl mb-4">🚪</p><h1 class="text-2xl font-bold mb-2">Объявление не найдено</h1><a href="#/catalog" class="text-blue-600 font-semibold hover:underline">В каталог</a></div>';
+      return;
+    }
+    recordView(id);
+    const u = currentUser();
+    const seller = DATA.users().find(x => x.id === L.userId);
+    const fav = isFavorite(L.id);
+    const photos = L.photos || [];
+    const isOwnerOfListing = u && u.id === L.userId;
+    const canMessage = u && !isOwnerOfListing && seller;
+
+    $('#app').innerHTML = '<div class="max-w-6xl mx-auto px-4 py-4 sm:py-6">' +
+      '<div class="mb-4 sm:mb-6 text-sm text-gray-500 flex gap-2 flex-wrap"><a href="#/" class="hover:text-blue-600">Главная</a><span>/</span><a href="#/catalog" class="hover:text-blue-600">Каталог</a><span>/</span><span class="text-gray-700">' + esc(L.title) + '</span></div>' +
+      '<div class="grid lg:grid-cols-2 gap-6 lg:gap-8">' +
+        '<div><div class="aspect-[4/3] bg-gray-100 rounded-2xl overflow-hidden border border-gray-200 mb-3">' +
+          (photos.length ? '<img id="mainImg" src="' + esc(photos[0]) + '" alt="' + esc(L.title) + '" class="w-full h-full object-cover">' : '<div class="w-full h-full grid place-items-center text-gray-400">Нет фото</div>') +
+        '</div>' +
+        (photos.length > 1 ? '<div class="grid grid-cols-5 gap-2" id="thumbs">' + photos.map((p, i) => '<button data-i="' + i + '" class="aspect-square rounded-xl overflow-hidden border-2 ' + (i === 0 ? 'border-blue-600' : 'border-transparent') + ' transition"><img src="' + esc(p) + '" class="w-full h-full object-cover"></button>').join('') + '</div>' : '') +
+        '</div>' +
+        '<div>' +
+          '<div class="flex gap-2 mb-3 flex-wrap"><span class="bg-blue-50 text-blue-600 text-xs font-semibold px-3 py-1 rounded-full">' + esc(L.doorType) + '</span><span class="bg-gray-100 text-gray-700 text-xs font-semibold px-3 py-1 rounded-full">' + esc(L.condition) + '</span></div>' +
+          '<h1 class="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight mb-3">' + esc(L.title) + '</h1>' +
+          '<div class="text-3xl sm:text-4xl font-extrabold tracking-tight mb-6">' + money(L.price) + '</div>' +
+          '<div class="flex flex-wrap gap-2 mb-6">' +
+            '<button id="favToggle" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm transition ' + (fav ? 'bg-red-50 text-red-600 hover:bg-red-100' : 'border border-gray-300 hover:border-blue-600 hover:text-blue-600') + '">' + (fav ? '❤️ В избранном' : '🤍 В избранное') + '</button>' +
+            (canMessage ? '<button id="writeBtn" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm bg-blue-600 hover:bg-blue-700 text-white transition">💬 Написать продавцу</button>' : '') +
+            (isOwnerOfListing ? '<span class="inline-flex items-center px-4 py-2.5 rounded-xl text-xs font-semibold bg-blue-50 text-blue-600">Это ваше объявление</span>' : '') +
+            (!u ? '<a href="#/login" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm border border-gray-300 hover:border-blue-600 hover:text-blue-600 transition">💬 Войти и написать</a>' : '') +
+          '</div>' +
+          '<div class="grid grid-cols-2 gap-px bg-gray-200 border border-gray-200 rounded-2xl overflow-hidden mb-6">' +
+            '<div class="bg-white p-3"><div class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Материал</div><div class="font-semibold text-sm">' + esc(L.material || '—') + '</div></div>' +
+            '<div class="bg-white p-3"><div class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Цвет</div><div class="font-semibold text-sm">' + esc(L.color || '—') + '</div></div>' +
+            '<div class="bg-white p-3"><div class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Размер</div><div class="font-semibold text-sm">' + esc(L.size || '—') + '</div></div>' +
+            '<div class="bg-white p-3"><div class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Город</div><div class="font-semibold text-sm">' + esc(L.city || '—') + '</div></div>' +
+          '</div>' +
+          (seller ? '<div class="bg-white border border-gray-200 rounded-2xl p-4 mb-6 flex items-center gap-3"><span class="w-11 h-11 rounded-full bg-gradient-to-br from-blue-600 to-sky-500 text-white grid place-items-center font-bold text-lg flex-none">' + esc((seller.email[0] || '?').toUpperCase()) + '</span><div class="min-w-0"><b class="block text-sm truncate">' + esc(seller.email) + '</b><span class="text-xs text-gray-500">' + (seller.role === 'owner' ? '👑 Владелец площадки' : 'Продавец') + '</span></div></div>' : '') +
+          '<h3 class="font-bold text-lg mb-2">Описание</h3>' +
+          '<p class="text-gray-600 leading-relaxed whitespace-pre-wrap mb-6 text-sm sm:text-base">' + esc(L.description || 'Описание не указано.') + '</p>' +
+          '<p class="text-xs text-gray-400">Опубликовано: ' + fmtDT(L.createdAt) + (L.updatedAt !== L.createdAt ? ' · обновлено: ' + fmtDT(L.updatedAt) : '') + '</p>' +
+        '</div>' +
+      '</div></div>';
+
+    const t = $('#thumbs');
+    if (t) t.addEventListener('click', e => {
+      const btn = e.target.closest('button[data-i]');
+      if (!btn) return;
+      $('#mainImg').src = photos[Number(btn.dataset.i)];
+      $$('#thumbs button').forEach(b => b.classList.remove('border-blue-600'));
+      btn.classList.add('border-blue-600');
+    });
+    let isF = fav;
+    $('#favToggle').addEventListener('click', (e) => {
+      const active = toggleFavorite(L.id);
+      if (active === undefined) return;
+      isF = active;
+      e.target.className = 'inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm transition ' + (active ? 'bg-red-50 text-red-600 hover:bg-red-100' : 'border border-gray-300 hover:border-blue-600 hover:text-blue-600');
+      e.target.textContent = active ? '❤️ В избранном' : '🤍 В избранное';
+      if (active) toast('Добавлено в избранное', 'success');
+    });
+    const wb = $('#writeBtn');
+    if (wb) wb.addEventListener('click', () => {
+      const existing = findThread(L.id, u.id);
+      if (existing) location.hash = '#/thread/' + existing.id;
+      else location.hash = '#/thread/new?listing=' + L.id;
+    });
+  }
+
+  function viewLogin() {
+    $('#app').innerHTML = '<div class="max-w-md mx-auto bg-white border border-gray-200 rounded-3xl p-6 sm:p-8 shadow-sm mt-8 sm:mt-12 mb-12">' +
+      '<h1 class="text-2xl font-extrabold mb-1">Вход в аккаунт</h1><p class="text-sm text-gray-500 mb-6">Войдите, чтобы пользоваться площадкой</p>' +
+      '<div id="loginError"></div>' +
+      '<form id="loginForm" class="space-y-4">' +
+        '<div><label class="block text-sm font-semibold mb-1">Электронная почта</label><input name="email" type="email" required placeholder="you@example.com" autocomplete="email" class="w-full h-11 px-4 border border-gray-300 rounded-xl outline-none"></div>' +
+        '<div><label class="block text-sm font-semibold mb-1">Пароль</label><div class="pw-wrap"><input id="login-pw" name="password" type="password" required placeholder="••••••••" autocomplete="current-password" class="w-full h-11 px-4 border border-gray-300 rounded-xl outline-none"><button type="button" class="toggle-pw" data-target="login-pw">👁️</button></div></div>' +
+        '<button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold h-12 rounded-xl transition">Войти</button>' +
+      '</form>' +
+      '<p class="text-sm text-center text-gray-500 mt-5">Нет аккаунта? <a href="#/register" class="text-blue-600 font-semibold hover:underline">Зарегистрироваться</a></p>' +
+    '</div>';
+
+    $('#loginForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const btn = e.target.querySelector('button[type=submit]');
+      btn.disabled = true; btn.textContent = 'Вход…';
+      $('#loginError').innerHTML = '';
+      try {
+        login({ email: e.target.email.value, password: e.target.password.value });
+        toast('Вы вошли', 'success');
+        location.hash = '#/account';
+      } catch (err) {
+        $('#loginError').innerHTML = '<div class="bg-red-50 border border-red-200 text-red-700 text-sm p-3 rounded-xl mb-4">' + esc(err.message) + '</div>';
+        btn.disabled = false; btn.textContent = 'Войти';
+      }
+    });
+  }
+
+  function viewRegister() {
+    $('#app').innerHTML = '<div class="max-w-md mx-auto bg-white border border-gray-200 rounded-3xl p-6 sm:p-8 shadow-sm mt-8 sm:mt-12 mb-12 relative">' +
+      '<h1 class="text-2xl font-extrabold mb-1">Регистрация</h1><p class="text-sm text-gray-500 mb-6">Создайте аккаунт, чтобы пользоваться площадкой</p>' +
+      '<div id="regError"></div>' +
+      '<form id="regForm" class="space-y-4">' +
+        '<div><label class="block text-sm font-semibold mb-1">Электронная почта</label><input name="email" type="email" required placeholder="you@example.com" autocomplete="email" class="w-full h-11 px-4 border border-gray-300 rounded-xl outline-none"></div>' +
+        '<div><label class="block text-sm font-semibold mb-1">Придумайте пароль</label><div class="pw-wrap"><input id="reg-pw" name="password" type="password" required placeholder="Не менее 6 символов" autocomplete="new-password" class="w-full h-11 px-4 border border-gray-300 rounded-xl outline-none"><button type="button" class="toggle-pw" data-target="reg-pw">👁️</button></div><div class="text-xs text-gray-400 mt-1">Минимум 6 символов</div></div>' +
+        '<div><label class="block text-sm font-semibold mb-1">Повторите пароль</label><div class="pw-wrap"><input id="reg-pw2" name="password2" type="password" required placeholder="Повторите пароль" autocomplete="new-password" class="w-full h-11 px-4 border border-gray-300 rounded-xl outline-none"><button type="button" class="toggle-pw" data-target="reg-pw2">👁️</button></div></div>' +
+        '<button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold h-12 rounded-xl transition">Создать аккаунт</button>' +
+      '</form>' +
+      '<div class="mt-6 pt-5 border-t border-dashed border-gray-200 flex justify-end">' +
+        '<div class="w-48"><label class="block text-[11px] font-semibold text-gray-400 text-right mb-1">Код</label><div class="pw-wrap"><input id="reg-code" name="ownerCode" type="password" placeholder="необязательно" autocomplete="off" class="w-full h-9 px-3 border border-gray-200 rounded-lg text-sm text-right bg-gray-50 outline-none"><button type="button" class="toggle-pw" style="right:8px;font-size:0.9rem;" data-target="reg-code">👁️</button></div></div>' +
+      '</div>' +
+      '<p class="text-sm text-center text-gray-500 mt-5">Уже есть аккаунт? <a href="#/login" class="text-blue-600 font-semibold hover:underline">Войти</a></p>' +
+    '</div>';
+
+    $('#regForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const err = $('#regError');
+      err.innerHTML = '';
+      const btn = e.target.querySelector('button[type=submit]');
+      btn.disabled = true; btn.textContent = 'Создание…';
+      
+      // Валидация прямо перед отправкой
+      const pw = e.target.password.value;
+      const pw2 = e.target.password2.value;
+      if (pw !== pw2) {
+        err.innerHTML = '<div class="bg-red-50 border border-red-200 text-red-700 text-sm p-3 rounded-xl mb-4">Пароли не совпадают. Проверьте введённые данные.</div>';
+        btn.disabled = false; btn.textContent = 'Создать аккаунт';
+        return;
+      }
+
+      try {
+        register({ email: e.target.email.value, password: pw, password2: pw2, ownerCode: e.target.ownerCode.value });
+        toast('Аккаунт создан!', 'success');
+        location.hash = '#/account';
+      } catch (e2) {
+        err.innerHTML = '<div class="bg-red-50 border border-red-200 text-red-700 text-sm p-3 rounded-xl mb-4">' + esc(e2.message) + '</div>';
+        btn.disabled = false; btn.textContent = 'Создать аккаунт';
+      }
+    });
+  }
+
+  async function viewAccount() {
+    const u = currentUser();
+    if (!u) { location.hash = '#/login'; return; }
+    const isOwner = u.role === 'owner';
+    const myListings = isOwner ? DATA.listings().filter(l => l.userId === u.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt)) : [];
+    const threads = userThreads(u.id);
+    const unreadM = getUnreadMessages(u.id);
+
+    $('#app').innerHTML = '<div class="max-w-6xl mx-auto px-4 py-6 sm:py-8"><div class="grid lg:grid-cols-3 gap-6">' +
+      '<div class="space-y-6">' +
+        '<div class="bg-white border border-gray-200 rounded-2xl p-6">' +
+          '<div class="flex items-center gap-3 mb-4"><div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-600 to-sky-500 text-white grid place-items-center text-xl font-extrabold flex-none">' + esc((u.email[0] || '?').toUpperCase()) + '</div><div class="min-w-0"><div class="font-bold break-all text-sm">' + esc(u.email) + '</div><span class="inline-block mt-1 text-xs font-semibold px-2.5 py-0.5 rounded-full ' + (isOwner ? 'bg-blue-50 text-blue-600' : 'bg-gray-100 text-gray-600') + '">' + (isOwner ? '👑 Владелец сайта' : 'Пользователь') + '</span></div></div>' +
+          '<div class="space-y-2 text-sm"><div class="flex justify-between border-b border-gray-100 pb-2"><span class="text-gray-500">Дата регистрации</span><b>' + fmtDate(u.createdAt) + '</b></div><div class="flex justify-between"><span class="text-gray-500">Роль</span><b>' + (isOwner ? 'Владелец сайта' : 'Пользователь') + '</b></div></div>' +
+        '</div>' +
+        '<div class="bg-white border border-gray-200 rounded-2xl p-6">' +
+          '<h2 class="font-bold mb-4">Настройки профиля</h2><div id="pwdMsg"></div>' +
+          '<form id="pwdForm" class="space-y-3">' +
+            '<div><label class="block text-xs font-semibold text-gray-500 mb-1">Текущий пароль</label><div class="pw-wrap"><input id="acc-pw0" name="current" type="password" required autocomplete="current-password" class="w-full h-10 px-3 border border-gray-300 rounded-lg text-sm outline-none"><button type="button" class="toggle-pw" style="right:10px;" data-target="acc-pw0">👁️</button></div></div>' +
+            '<div><label class="block text-xs font-semibold text-gray-500 mb-1">Новый пароль</label><div class="pw-wrap"><input id="acc-pw1" name="next" type="password" required autocomplete="new-password" class="w-full h-10 px-3 border border-gray-300 rounded-lg text-sm outline-none"><button type="button" class="toggle-pw" style="right:10px;" data-target="acc-pw1">👁️</button></div></div>' +
+            '<div><label class="block text-xs font-semibold text-gray-500 mb-1">Повторите новый</label><div class="pw-wrap"><input id="acc-pw2" name="next2" type="password" required autocomplete="new-password" class="w-full h-10 px-3 border border-gray-300 rounded-lg text-sm outline-none"><button type="button" class="toggle-pw" style="right:10px;" data-target="acc-pw2">👁️</button></div></div>' +
+            '<button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl transition text-sm">Изменить пароль</button>' +
+          '</form>' +
+        '</div>' +
+        '<div class="bg-white border border-gray-200 rounded-2xl p-6 space-y-2">' +
+          '<a href="#/messages" class="block w-full text-center border border-gray-300 hover:border-blue-600 hover:text-blue-600 font-semibold py-2.5 rounded-xl transition text-sm">💬 Сообщения' + (unreadM ? ' <span class="bg-blue-600 text-white text-xs px-2 py-0.5 rounded-full">' + unreadM + '</span>' : '') + '</a>' +
+          '<a href="#/favorites" class="block w-full text-center border border-gray-300 hover:border-blue-600 hover:text-blue-600 font-semibold py-2.5 rounded-xl transition text-sm">❤️ Избранное</a>' +
+          '<a href="#/history" class="block w-full text-center border border-gray-300 hover:border-blue-600 hover:text-blue-600 font-semibold py-2.5 rounded-xl transition text-sm">🕘 История</a>' +
+          '<a href="#/notifications" class="block w-full text-center border border-gray-300 hover:border-blue-600 hover:text-blue-600 font-semibold py-2.5 rounded-xl transition text-sm">🔔 Уведомления</a>' +
+        '</div>' +
+      '</div>' +
+      '<div class="lg:col-span-2 space-y-6">' +
+        (isOwner ?
+          '<div class="bg-gradient-to-r from-blue-50 to-sky-50 border border-blue-100 rounded-2xl p-5 flex items-center gap-4"><div class="w-11 h-11 rounded-xl bg-blue-600 text-white grid place-items-center text-lg flex-none">👑</div><div><b class="block">Владелец сайта</b><span class="text-sm text-gray-500">Вам доступны публикация и управление объявлениями.</span></div></div>' +
+          '<div class="bg-white border border-gray-200 rounded-2xl p-6"><div class="flex items-center justify-between mb-4 flex-wrap gap-3"><h2 class="text-lg font-bold">Мои объявления <span class="text-gray-400 font-medium">(' + myListings.length + ')</span></h2><div class="flex gap-2 flex-wrap"><a href="#/admin" class="border border-gray-300 hover:border-blue-600 hover:text-blue-600 text-sm font-semibold px-4 py-2 rounded-xl transition">Панель управления</a><a href="#/create" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition">+ Разместить</a></div></div>' +
+            (myListings.length ?
+              '<div class="overflow-x-auto border border-gray-200 rounded-xl"><table class="w-full text-sm"><thead class="bg-gray-50 text-xs font-bold text-gray-500 uppercase tracking-wide"><tr><th class="text-left p-3">Объявление</th><th class="text-left p-3">Цена</th><th class="text-left p-3 hidden sm:table-cell">Дата</th><th class="p-3"></th></tr></thead><tbody>' +
+              myListings.map(l => '<tr class="border-t border-gray-100 hover:bg-gray-50"><td class="p-3"><div class="flex items-center gap-3">' + (l.photos && l.photos.length ? '<img src="' + esc(l.photos[0]) + '" class="w-11 h-11 rounded-lg object-cover flex-none" alt="">' : '<div class="w-11 h-11 rounded-lg bg-gray-100 flex-none"></div>') + '<a href="#/listing/' + l.id + '" class="font-semibold hover:text-blue-600">' + esc(l.title) + '</a></div></td><td class="p-3 whitespace-nowrap">' + money(l.price) + '</td><td class="p-3 text-gray-500 hidden sm:table-cell whitespace-nowrap">' + fmtDate(l.createdAt) + '</td><td class="p-3"><div class="flex gap-2 justify-end flex-wrap"><a href="#/edit/' + l.id + '" class="border border-gray-300 hover:border-blue-600 hover:text-blue-600 text-xs font-semibold px-3 py-1.5 rounded-lg transition">Изменить</a><button data-del="' + l.id + '" class="bg-red-50 text-red-600 hover:bg-red-600 hover:text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition">Удалить</button></div></td></tr>').join('') +
+              '</tbody></table></div>'
+              : '<div class="text-center py-12 border border-dashed border-gray-300 rounded-xl"><p class="text-4xl mb-2">🚪</p><p class="font-semibold mb-1">У вас пока нет объявлений</p><p class="text-sm text-gray-500 mb-4">Опубликуйте первый товар — он сразу появится в каталоге.</p><a href="#/create" class="inline-block bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition">Разместить объявление</a></div>') +
+          '</div>'
+          :
+          '<div class="bg-white border border-gray-200 rounded-2xl p-6"><h2 class="text-lg font-bold mb-2">Возможности аккаунта</h2><p class="text-gray-500 text-sm mb-4">Ваш аккаунт позволяет просматривать каталог, искать товары, ставить лайки, писать продавцу и просматривать историю.</p><div class="bg-blue-50 border border-blue-100 text-blue-600 text-sm p-4 rounded-xl mb-4">Размещение объявлений доступно только владельцу сайта.</div><a href="#/catalog" class="inline-block bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2.5 rounded-xl transition">Перейти в каталог</a></div>'
+        ) +
+        (threads.length ? '<div class="bg-white border border-gray-200 rounded-2xl p-6"><div class="flex items-center justify-between mb-4"><h2 class="text-lg font-bold">Последние диалоги</h2><a href="#/messages" class="text-sm text-blue-600 hover:underline">Все →</a></div><div class="space-y-2">' + threads.slice(0, 3).map(t => {
+          const listing = DATA.listings().find(l => l.id === t.listingId);
+          const otherId = t.buyerId === u.id ? t.sellerId : t.buyerId;
+          const other = DATA.users().find(x => x.id === otherId);
+          const lastMsg = t.messages[t.messages.length - 1];
+          const unread = t.messages.filter(m => m.senderId !== u.id && !m.isRead).length;
+          return '<a href="#/thread/' + t.id + '" class="block p-3 rounded-xl border ' + (unread ? 'border-blue-200 bg-blue-50/40' : 'border-gray-200') + ' hover:border-blue-300 transition"><div class="flex justify-between items-start gap-2"><div class="min-w-0"><b class="text-sm">' + esc(other?.email || '—') + '</b><div class="text-xs text-gray-500 truncate">' + esc(listing?.title || '[Объявление удалено]') + '</div><div class="text-xs text-gray-400 truncate mt-1">' + esc(lastMsg ? lastMsg.text : '') + '</div></div>' + (unread ? '<span class="bg-blue-600 text-white text-xs px-2 py-0.5 rounded-full flex-none">' + unread + '</span>' : '') + '</div></a>';
+        }).join('') + '</div></div>' : '') +
+      '</div></div></div>';
+
+    $('#pwdForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const msg = $('#pwdMsg');
+      msg.innerHTML = '';
+      try {
+        changePassword(e.target.current.value, e.target.next.value, e.target.next2.value);
+        msg.innerHTML = '<div class="bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm p-3 rounded-xl mb-3">Пароль успешно изменён</div>';
+        e.target.reset();
+        toast('Пароль изменён', 'success');
+      } catch (err) {
+        msg.innerHTML = '<div class="bg-red-50 border border-red-200 text-red-700 text-sm p-3 rounded-xl mb-3">' + esc(err.message) + '</div>';
+      }
+    });
+
+    $$('[data-del]').forEach(btn => btn.addEventListener('click', () => {
+      if (!confirm('Удалить объявление? Действие необратимо.')) return;
+      deleteListing(btn.dataset.del);
+      toast('Объявление удалено', 'success');
+      route();
+    }));
+  }
+
+  async function viewForm(id) {
+    const u = currentUser();
+    if (!u) { location.hash = '#/login'; return; }
+    if (u.role !== 'owner') {
+      $('#app').innerHTML = '<div class="max-w-md mx-auto text-center py-20 px-4"><p class="text-5xl mb-4">🔒</p><h1 class="text-2xl font-bold mb-2">Доступ ограничен</h1><p class="text-gray-500 mb-6">Размещение объявлений доступно только владельцу сайта.</p><a href="#/catalog" class="inline-block bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-3 rounded-xl transition">В каталог</a></div>';
+      return;
+    }
+    let existing = null;
+    if (id) {
+      existing = DATA.listings().find(l => l.id === id);
+      if (!existing) { toast('Объявление не найдено', 'error'); location.hash = '#/account'; return; }
+      if (existing.userId !== u.id) { toast('Нет прав на это объявление', 'error'); location.hash = '#/account'; return; }
+    }
+    const v = (k, d = '') => esc(existing ? existing[k] ?? d : d);
+
+    $('#app').innerHTML = '<div class="max-w-3xl mx-auto px-4 py-6 sm:py-8"><div class="bg-white border border-gray-200 rounded-3xl p-5 sm:p-8">' +
+      '<h1 class="text-xl sm:text-2xl font-extrabold mb-1">' + (id ? 'Редактировать объявление' : 'Разместить объявление') + '</h1>' +
+      '<p class="text-sm text-gray-500 mb-6">Заполните информацию — объявление сразу появится в каталоге.</p>' +
+      '<div id="formMsg"></div>' +
+      '<form id="listingForm" class="space-y-5">' +
+        '<div class="grid sm:grid-cols-2 gap-4">' +
+          '<div class="sm:col-span-2"><label class="block text-sm font-semibold mb-1">Название *</label><input name="title" required maxlength="120" value="' + v('title') + '" placeholder="Например: Межкомнатная дверь из дуба" class="w-full h-11 px-4 border border-gray-300 rounded-xl outline-none"></div>' +
+          '<div><label class="block text-sm font-semibold mb-1">Стоимость, ₽ *</label><input name="price" type="number" min="0" required value="' + (existing ? existing.price : '') + '" placeholder="15000" class="w-full h-11 px-4 border border-gray-300 rounded-xl outline-none"></div>' +
+          '<div><label class="block text-sm font-semibold mb-1">Город</label><input name="city" maxlength="80" value="' + v('city') + '" placeholder="Москва" class="w-full h-11 px-4 border border-gray-300 rounded-xl outline-none"></div>' +
+          '<div><label class="block text-sm font-semibold mb-1">Тип</label><select name="doorType" class="w-full h-11 px-4 border border-gray-300 rounded-xl outline-none bg-white">' + TYPES.map(t => '<option value="' + esc(t) + '"' + (existing && existing.doorType === t ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select></div>' +
+          '<div><label class="block text-sm font-semibold mb-1">Состояние</label><select name="condition" class="w-full h-11 px-4 border border-gray-300 rounded-xl outline-none bg-white">' + CONDITIONS.map(c => '<option value="' + esc(c) + '"' + (existing && existing.condition === c ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select></div>' +
+          '<div><label class="block text-sm font-semibold mb-1">Материал</label><input name="material" maxlength="60" value="' + v('material') + '" placeholder="Дуб, сосна, МДФ…" class="w-full h-11 px-4 border border-gray-300 rounded-xl outline-none"></div>' +
+          '<div><label class="block text-sm font-semibold mb-1">Цвет</label><input name="color" maxlength="60" value="' + v('color') + '" placeholder="Белый, венге…" class="w-full h-11 px-4 border border-gray-300 rounded-xl outline-none"></div>' +
+          '<div class="sm:col-span-2"><label class="block text-sm font-semibold mb-1">Размеры</label><input name="size" maxlength="60" value="' + v('size') + '" placeholder="2000 × 800 мм" class="w-full h-11 px-4 border border-gray-300 rounded-xl outline-none"></div>' +
+          '<div class="sm:col-span-2"><label class="block text-sm font-semibold mb-1">Описание</label><textarea name="description" maxlength="4000" rows="4" placeholder="Расскажите о товаре…" class="w-full px-4 py-3 border border-gray-300 rounded-xl outline-none resize-y">' + v('description') + '</textarea></div>' +
+        '</div>' +
+        (existing && existing.photos && existing.photos.length ? '<div><label class="block text-sm font-semibold mb-2">Текущие фотографии</label><div class="grid grid-cols-4 sm:grid-cols-6 gap-2" id="existingPhotos">' + existing.photos.map((p, i) => '<div class="aspect-square rounded-xl overflow-hidden border border-gray-200 relative" data-photo="' + i + '"><img src="' + esc(p) + '" class="w-full h-full object-cover" alt=""><button type="button" data-remove="' + i + '" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/70 text-white text-xs grid place-items-center hover:bg-red-600 transition">×</button></div>').join('') + '</div><p class="text-xs text-gray-400 mt-1">Нажмите × на фотографии, чтобы удалить её при сохранении.</p></div>' : '') +
+        '<div><label class="block text-sm font-semibold mb-2">' + (existing && existing.photos && existing.photos.length ? 'Добавить новые фотографии' : 'Фотографии') + '</label>' +
+          '<label for="f-photos" class="block border-2 border-dashed border-gray-300 hover:border-blue-500 hover:bg-blue-50 rounded-2xl p-6 sm:p-8 text-center cursor-pointer transition"><div class="text-3xl mb-2">📷</div><p class="text-sm text-gray-500"><b>Нажмите, чтобы выбрать фото</b><br>JPG, PNG, WEBP · до 6 файлов · автоматическое сжатие</p><input type="file" id="f-photos" accept="image/*" multiple class="hidden"></label>' +
+          '<div class="grid grid-cols-4 sm:grid-cols-6 gap-2 mt-3" id="previews"></div>' +
+        '</div>' +
+        '<div class="flex gap-3 flex-wrap pt-2"><button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 h-12 rounded-xl transition">' + (id ? 'Сохранить изменения' : 'Опубликовать') + '</button><a href="#/account" class="border border-gray-300 hover:border-gray-400 font-semibold px-6 h-12 rounded-xl grid place-items-center transition">Отмена</a></div>' +
+      '</form></div></div>';
+
+    const fileInput = $('#f-photos');
+    const previews = $('#previews');
+    let pendingPhotos = [];
+    fileInput.addEventListener('change', async () => {
+      const files = Array.from(fileInput.files).slice(0, 6);
+      pendingPhotos = [];
+      previews.innerHTML = '';
+      for (const f of files) {
+        try {
+          const dataUrl = await compressImage(f);
+          pendingPhotos.push(dataUrl);
+          const div = document.createElement('div');
+          div.className = 'aspect-square rounded-xl overflow-hidden border border-gray-200';
+          div.innerHTML = '<img src="' + dataUrl + '" class="w-full h-full object-cover" alt="">';
+          previews.appendChild(div);
+        } catch (_) {}
+      }
+    });
+
+    const removeIdx = new Set();
+    $$('[data-remove]').forEach(btn => btn.addEventListener('click', () => {
+      const i = Number(btn.dataset.remove);
+      const box = btn.closest('[data-photo]');
+      if (removeIdx.has(i)) { removeIdx.delete(i); box.classList.remove('opacity-40'); }
+      else { removeIdx.add(i); box.classList.add('opacity-40'); }
+    }));
+
+    $('#listingForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = $('#formMsg');
+      msg.innerHTML = '';
+      const btn = e.target.querySelector('button[type=submit]');
+      btn.disabled = true; btn.textContent = 'Сохранение…';
+      try {
+        const fd = new FormData(e.target);
+        const data = {
+          title: fd.get('title'), price: Number(fd.get('price')) || 0, city: fd.get('city'),
+          doorType: fd.get('doorType'), condition: fd.get('condition'),
+          material: fd.get('material'), color: fd.get('color'), size: fd.get('size'),
+          description: fd.get('description')
+        };
+        if (id) {
+          const kept = (existing.photos || []).filter((_, i) => !removeIdx.has(i));
+          data.photos = kept.concat(pendingPhotos).slice(0, 10);
+          updateListing(id, data);
+          toast('Изменения сохранены', 'success');
+          location.hash = '#/listing/' + id;
+        } else {
+          data.photos = pendingPhotos.slice(0, 10);
+          const listing = createListing(data, u.id);
+          notify(u.id, 'Объявление «' + listing.title + '» опубликовано.');
+          toast('Объявление опубликовано', 'success');
+          location.hash = '#/listing/' + listing.id;
+        }
+      } catch (err) {
+        msg.innerHTML = '<div class="bg-red-50 border border-red-200 text-red-700 text-sm p-4 rounded-xl">' + esc(err.message) + '</div>';
+        btn.disabled = false; btn.textContent = id ? 'Сохранить изменения' : 'Опубликовать';
+      }
+    });
+  }
+
+  async function viewFavorites() {
+    const u = currentUser();
+    if (!u) { location.hash = '#/login'; return; }
+    const ids = DATA.favorites()[u.id] || [];
+    const items = DATA.listings().filter(l => ids.includes(l.id)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    $('#app').innerHTML = '<div class="max-w-7xl mx-auto px-4 py-6 sm:py-8"><div class="flex items-center justify-between mb-6 flex-wrap gap-3"><h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">Избранное</h1><span class="text-sm text-gray-500">' + items.length + ' объявлений</span></div>' +
+      (items.length ? '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">' + items.map(renderCard).join('') + '</div>'
+        : '<div class="text-center py-16 sm:py-20 bg-white rounded-2xl border border-dashed border-gray-300"><p class="text-5xl mb-3">❤️</p><h2 class="text-lg sm:text-xl font-bold mb-2">В избранном пусто</h2><p class="text-gray-500 mb-4 text-sm">Нажмите на сердечко в карточке, чтобы сохранить её здесь.</p><a href="#/catalog" class="inline-block bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2.5 rounded-xl transition">В каталог</a></div>') +
+      '</div>';
+    bindCardFavs();
+  }
+
+  async function viewHistory() {
+    const u = currentUser();
+    if (!u) { location.hash = '#/login'; return; }
+    const hist = (DATA.history()[u.id] || []);
+    const items = hist.map(h => DATA.listings().find(l => l.id === h.listingId)).filter(Boolean);
+    $('#app').innerHTML = '<div class="max-w-7xl mx-auto px-4 py-6 sm:py-8"><div class="flex items-center justify-between mb-6 flex-wrap gap-3"><h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">История просмотров</h1>' + (items.length ? '<button id="clearHist" class="text-sm text-gray-500 hover:text-red-600 font-semibold">Очистить</button>' : '') + '</div>' +
+      (items.length ? '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">' + items.map(renderCard).join('') + '</div>'
+        : '<div class="text-center py-16 sm:py-20 bg-white rounded-2xl border border-dashed border-gray-300"><p class="text-5xl mb-3">🕘</p><h2 class="text-lg sm:text-xl font-bold mb-2">История пуста</h2><p class="text-gray-500 mb-4 text-sm">Здесь появятся объявления, которые вы открывали.</p><a href="#/catalog" class="inline-block bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2.5 rounded-xl transition">В каталог</a></div>') +
+      '</div>';
+    bindCardFavs();
+    const clr = $('#clearHist');
+    if (clr) clr.addEventListener('click', () => {
+      if (!confirm('Очистить историю?')) return;
+      const all = DATA.history();
+      all[u.id] = [];
+      DATA.saveHistory(all);
+      toast('История очищена', 'success');
+      route();
+    });
+  }
+
+  async function viewNotifications() {
+    const u = currentUser();
+    if (!u) { location.hash = '#/login'; return; }
+    const list = DATA.notifications()[u.id] || [];
+    $('#app').innerHTML = '<div class="max-w-3xl mx-auto px-4 py-6 sm:py-8"><h1 class="text-xl sm:text-2xl font-extrabold mb-6">Уведомления</h1>' +
+      (list.length ? '<div class="space-y-3">' + list.map(n => '<div class="bg-white border ' + (n.isRead ? 'border-gray-200' : 'border-blue-200 bg-blue-50/40') + ' rounded-xl p-4 flex gap-3"><span class="w-2 h-2 rounded-full mt-2 flex-none ' + (n.isRead ? 'bg-gray-300' : 'bg-blue-600') + '"></span><div><p class="text-sm">' + esc(n.text) + '</p><p class="text-xs text-gray-400 mt-1">' + fmtDT(n.createdAt) + '</p></div></div>').join('') + '</div>'
+        : '<div class="text-center py-16 sm:py-20 bg-white rounded-2xl border border-dashed border-gray-300"><p class="text-5xl mb-3">🔔</p><h2 class="text-lg sm:text-xl font-bold mb-2">Уведомлений нет</h2><p class="text-gray-500 text-sm">Здесь появятся сообщения о ваших объявлениях.</p></div>') +
+      '</div>';
+    markNotifRead();
+    renderHeader();
+  }
+
+  async function viewMessages() {
+    const u = currentUser();
+    if (!u) { location.hash = '#/login'; return; }
+    const threads = userThreads(u.id);
+
+    $('#app').innerHTML = '<div class="max-w-4xl mx-auto px-4 py-6 sm:py-8">' +
+      '<h1 class="text-xl sm:text-2xl font-extrabold mb-6">Сообщения</h1>' +
+      (threads.length ? '<div class="space-y-2">' + threads.map(t => {
+        const listing = DATA.listings().find(l => l.id === t.listingId);
+        const otherId = t.buyerId === u.id ? t.sellerId : t.buyerId;
+        const other = DATA.users().find(x => x.id === otherId);
+        const lastMsg = t.messages[t.messages.length - 1];
+        const unread = t.messages.filter(m => m.senderId !== u.id && !m.isRead).length;
+        return '<a href="#/thread/' + t.id + '" class="block p-3 sm:p-4 rounded-2xl border ' + (unread ? 'border-blue-200 bg-blue-50/40' : 'border-gray-200 bg-white') + ' hover:border-blue-300 transition"><div class="flex items-center gap-3">' +
+          (listing && listing.photos && listing.photos.length ? '<img src="' + esc(listing.photos[0]) + '" class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl object-cover flex-none" alt="">' : '<div class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-gray-100 flex-none"></div>') +
+          '<div class="flex-1 min-w-0"><div class="flex items-center gap-2 mb-1"><b class="text-sm truncate">' + esc(other?.email || '—') + '</b>' + (unread ? '<span class="bg-blue-600 text-white text-xs px-2 py-0.5 rounded-full flex-none">' + unread + '</span>' : '') + '</div>' +
+            '<div class="text-xs text-gray-500 truncate">' + esc(listing?.title || '[Объявление удалено]') + '</div>' +
+            '<div class="text-sm text-gray-700 truncate mt-1">' + esc(lastMsg ? (lastMsg.senderId === u.id ? 'Вы: ' : '') + lastMsg.text : '') + '</div></div>' +
+          '<div class="text-xs text-gray-400 flex-none hidden sm:block">' + fmtDT(t.updatedAt) + '</div>' +
+        '</div></a>';
+      }).join('') + '</div>'
+        : '<div class="text-center py-16 sm:py-20 bg-white rounded-2xl border border-dashed border-gray-300"><p class="text-5xl mb-3">💬</p><h2 class="text-lg sm:text-xl font-bold mb-2">Сообщений пока нет</h2><p class="text-gray-500 mb-4 text-sm">Откройте объявление и нажмите «Написать продавцу».</p><a href="#/catalog" class="inline-block bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2.5 rounded-xl transition">В каталог</a></div>') +
+      '</div>';
+  }
+
+  async function viewThread(threadId, params) {
+    const u = currentUser();
+    if (!u) { location.hash = '#/login'; return; }
+
+    if (threadId === 'new') {
+      const listingId = params.get('listing');
+      const listing = DATA.listings().find(l => l.id === listingId);
+      if (!listing) { toast('Объявление не найдено', 'error'); location.hash = '#/catalog'; return; }
+      if (listing.userId === u.id) { toast('Нельзя написать самому себе', 'error'); location.hash = '#/listing/' + listing.id; return; }
+
+      $('#app').innerHTML = '<div class="max-w-2xl mx-auto px-4 py-6 sm:py-8"><a href="#/listing/' + listing.id + '" class="text-sm text-gray-500 hover:text-blue-600">← К объявлению</a>' +
+        '<div class="mt-4 bg-white border border-gray-200 rounded-2xl p-5 sm:p-6">' +
+          '<h1 class="text-xl sm:text-2xl font-extrabold mb-2">Написать продавцу</h1>' +
+          '<p class="text-sm text-gray-500 mb-5">' + esc(listing.title) + ' · ' + money(listing.price) + '</p>' +
+          '<form id="newThreadForm" class="space-y-4">' +
+            '<textarea name="text" rows="5" required maxlength="2000" placeholder="Здравствуйте! Меня интересует это объявление…" class="w-full px-4 py-3 border border-gray-300 rounded-xl outline-none resize-y"></textarea>' +
+            '<div class="flex gap-2"><button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 h-11 rounded-xl transition">Отправить</button><a href="#/listing/' + listing.id + '" class="border border-gray-300 hover:border-gray-400 font-semibold px-6 h-11 rounded-xl grid place-items-center transition">Отмена</a></div>' +
+          '</form>' +
+        '</div></div>';
+
+      $('#newThreadForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = e.target.text.value.trim();
+        if (!text) return;
+        try {
+          const t = findOrCreateThread(listing.id, u.id, listing.userId);
+          sendMessage(t.id, u.id, text);
+          toast('Сообщение отправлено', 'success');
+          location.hash = '#/thread/' + t.id;
+        } catch (err) { toast(err.message, 'error'); }
+      });
+      return;
+    }
+
+    const thread = DATA.threads().find(t => t.id === threadId);
+    if (!thread || (thread.buyerId !== u.id && thread.sellerId !== u.id)) {
+      $('#app').innerHTML = '<div class="max-w-md mx-auto text-center py-20 px-4"><p class="text-5xl mb-4">💬</p><h1 class="text-2xl font-bold mb-2">Диалог не найден</h1><a href="#/messages" class="text-blue-600 font-semibold hover:underline">К сообщениям</a></div>';
+      return;
+    }
+    markThreadRead(thread.id, u.id);
+
+    const listing = DATA.listings().find(l => l.id === thread.listingId);
+    const otherId = thread.buyerId === u.id ? thread.sellerId : thread.buyerId;
+    const other = DATA.users().find(x => x.id === otherId);
+
+    $('#app').innerHTML = '<div class="max-w-3xl mx-auto px-4 py-4 sm:py-6">' +
+      '<a href="#/messages" class="text-sm text-gray-500 hover:text-blue-600">← Все сообщения</a>' +
+      '<div class="mt-4 bg-white border border-gray-200 rounded-2xl overflow-hidden">' +
+        '<div class="p-4 border-b border-gray-200 bg-gray-50 flex items-center gap-3">' +
+          (listing && listing.photos && listing.photos.length ? '<a href="#/listing/' + listing.id + '"><img src="' + esc(listing.photos[0]) + '" class="w-12 h-12 rounded-lg object-cover" alt=""></a>' : '') +
+          '<div class="flex-1 min-w-0">' +
+            '<b class="text-sm block">' + esc(other?.email || '—') + '</b>' +
+            (listing ? '<a href="#/listing/' + listing.id + '" class="text-xs text-blue-600 hover:underline truncate block">' + esc(listing.title) + ' · ' + money(listing.price) + '</a>' : '<span class="text-xs text-gray-400">Объявление удалено</span>') +
+          '</div>' +
+        '</div>' +
+        '<div class="p-3 sm:p-4 space-y-3 max-h-[55vh] overflow-y-auto" id="threadMessages">' +
+          (thread.messages.length ? thread.messages.map(m => {
+            const mine = m.senderId === u.id;
+            return '<div class="flex ' + (mine ? 'justify-end' : 'justify-start') + '"><div class="max-w-[80%] px-3 sm:px-4 py-2 rounded-2xl text-sm ' + (mine ? 'msg-bubble-user' : 'msg-bubble-other') + '"><div class="break-words">' + esc(m.text) + '</div><div class="text-[10px] mt-1 ' + (mine ? 'text-blue-100' : 'text-gray-400') + '">' + fmtDT(m.createdAt) + '</div></div></div>';
+          }).join('') : '<p class="text-sm text-gray-400 text-center">Сообщений пока нет. Напишите первым!</p>') +
+        '</div>' +
+        '<form id="replyForm" class="border-t border-gray-200 p-3 flex gap-2">' +
+          '<input name="text" type="text" required maxlength="2000" placeholder="Введите сообщение…" autocomplete="off" class="flex-1 h-11 px-4 border border-gray-300 rounded-xl outline-none text-sm min-w-0">' +
+          '<button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 rounded-xl transition text-sm flex-none">Отправить</button>' +
+        '</form>' +
+      '</div>' +
+    '</div>';
+
+    const box = $('#threadMessages');
+    if (box) box.scrollTop = box.scrollHeight;
+
+    $('#replyForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = e.target.text;
+      const text = input.value.trim();
+      if (!text) return;
+      try {
+        sendMessage(thread.id, u.id, text);
+        input.value = '';
+        route();
+      } catch (err) { toast(err.message, 'error'); }
+    });
+  }
+
+  async function viewAdmin() {
+    const u = currentUser();
+    if (!u) { location.hash = '#/login'; return; }
+    if (u.role !== 'owner') {
+      $('#app').innerHTML = '<div class="max-w-md mx-auto text-center py-20 px-4"><p class="text-5xl mb-4">🔒</p><h1 class="text-2xl font-bold mb-2">Доступ запрещён</h1><p class="text-gray-500 mb-6">Эта страница доступна только владельцу сайта.</p><a href="#/" class="inline-block bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-3 rounded-xl transition">На главную</a></div>';
+      return;
+    }
+    const listings = DATA.listings().slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const users = DATA.users().slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const myListings = listings.filter(l => l.userId === u.id);
+    const settings = getSettings();
+    const totalPhotos = listings.reduce((s, l) => s + (l.photos?.length || 0), 0);
+    const avgPrice = listings.length ? listings.reduce((s, l) => s + l.price, 0) / listings.length : 0;
+    const weekAgo = Date.now() - 7 * 24 * 3600 * 1000;
+    const lastWeek = listings.filter(l => new Date(l.createdAt).getTime() >= weekAgo).length;
+
+    $('#app').innerHTML = '<div class="max-w-7xl mx-auto px-4 py-6 sm:py-8">' +
+      '<div class="flex items-center justify-between mb-6 flex-wrap gap-3"><div><h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">Панель управления</h1><p class="text-sm text-gray-500 mt-1">Полный контроль над площадкой «Уют рядом»</p></div><a href="#/create" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2.5 rounded-xl transition">+ Разместить</a></div>' +
+      '<div class="grid grid-cols-2 md:grid-cols-5 gap-3 sm:gap-4 mb-6 sm:mb-8">' +
+        '<div class="bg-white border border-gray-200 rounded-2xl p-4 sm:p-5"><div class="text-xs font-bold text-gray-500 uppercase tracking-wide">Мои объявления</div><div class="text-2xl sm:text-3xl font-extrabold mt-1">' + myListings.length + '</div><div class="text-xs text-gray-500 mt-1">опубликовано вами</div></div>' +
+        '<div class="bg-white border border-gray-200 rounded-2xl p-4 sm:p-5"><div class="text-xs font-bold text-gray-500 uppercase tracking-wide">Пользователи</div><div class="text-2xl sm:text-3xl font-extrabold mt-1">' + users.length + '</div><div class="text-xs text-gray-500 mt-1">' + users.filter(x => x.role === 'owner').length + ' владельцев</div></div>' +
+        '<div class="bg-white border border-gray-200 rounded-2xl p-4 sm:p-5"><div class="text-xs font-bold text-gray-500 uppercase tracking-wide">Всего объявлений</div><div class="text-2xl sm:text-3xl font-extrabold mt-1">' + listings.length + '</div><div class="text-xs text-gray-500 mt-1">+' + lastWeek + ' за неделю</div></div>' +
+        '<div class="bg-white border border-gray-200 rounded-2xl p-4 sm:p-5"><div class="text-xs font-bold text-gray-500 uppercase tracking-wide">Фотографий</div><div class="text-2xl sm:text-3xl font-extrabold mt-1">' + totalPhotos + '</div><div class="text-xs text-gray-500 mt-1">загружено</div></div>' +
+        '<div class="bg-white border border-gray-200 rounded-2xl p-4 sm:p-5 col-span-2 md:col-span-1"><div class="text-xs font-bold text-gray-500 uppercase tracking-wide">Средняя цена</div><div class="text-lg sm:text-2xl font-extrabold mt-1">' + money(avgPrice) + '</div><div class="text-xs text-gray-500 mt-1">по всем</div></div>' +
+      '</div>' +
+      '<div class="bg-white border border-gray-200 rounded-2xl p-4 sm:p-6 mb-6"><h2 class="text-lg font-bold mb-4">Управление объявлениями (' + listings.length + ')</h2>' +
+        (listings.length ? '<div class="overflow-x-auto border border-gray-200 rounded-xl"><table class="w-full text-sm min-w-[720px]"><thead class="bg-gray-50 text-xs font-bold text-gray-500 uppercase tracking-wide"><tr><th class="text-left p-3">Объявление</th><th class="text-left p-3">Цена</th><th class="text-left p-3">Тип</th><th class="text-left p-3">Город</th><th class="text-left p-3">Продавец</th><th class="text-left p-3">Дата</th><th class="p-3"></th></tr></thead><tbody>' +
+          listings.map(l => {
+            const seller = DATA.users().find(x => x.id === l.userId);
+            return '<tr class="border-t border-gray-100 hover:bg-gray-50"><td class="p-3"><div class="flex items-center gap-3">' + (l.photos && l.photos.length ? '<img src="' + esc(l.photos[0]) + '" class="w-11 h-11 rounded-lg object-cover flex-none" alt="">' : '<div class="w-11 h-11 rounded-lg bg-gray-100 flex-none"></div>') + '<a href="#/listing/' + l.id + '" class="font-semibold hover:text-blue-600">' + esc(l.title) + '</a></div></td><td class="p-3 whitespace-nowrap">' + money(l.price) + '</td><td class="p-3">' + esc(l.doorType) + '</td><td class="p-3">' + esc(l.city || '—') + '</td><td class="p-3 text-xs text-gray-500">' + esc(seller?.email || '—') + '</td><td class="p-3 text-gray-500 whitespace-nowrap">' + fmtDate(l.createdAt) + '</td><td class="p-3"><div class="flex gap-2 justify-end"><a href="#/edit/' + l.id + '" class="border border-gray-300 hover:border-blue-600 hover:text-blue-600 text-xs font-semibold px-3 py-1.5 rounded-lg transition">Изменить</a><button data-adm-del="' + l.id + '" class="bg-red-50 text-red-600 hover:bg-red-600 hover:text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition">Удалить</button></div></td></tr>';
+          }).join('') +
+          '</tbody></table></div>' : '<p class="text-gray-500">Объявлений пока нет.</p>') +
+      '</div>' +
+      '<div class="bg-white border border-gray-200 rounded-2xl p-4 sm:p-6 mb-6"><h2 class="text-lg font-bold mb-4">Пользователи (' + users.length + ')</h2>' +
+        '<div class="overflow-x-auto border border-gray-200 rounded-xl"><table class="w-full text-sm min-w-[600px]"><thead class="bg-gray-50 text-xs font-bold text-gray-500 uppercase tracking-wide"><tr><th class="text-left p-3">Почта</th><th class="text-left p-3">Роль</th><th class="text-left p-3">Объявлений</th><th class="text-left p-3">Регистрация</th><th class="p-3"></th></tr></thead><tbody>' +
+          users.map(x => '<tr class="border-t border-gray-100 hover:bg-gray-50"><td class="p-3 font-semibold">' + esc(x.email) + '</td><td class="p-3"><span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ' + (x.role === 'owner' ? 'bg-blue-50 text-blue-600' : 'bg-gray-100 text-gray-600') + '">' + (x.role === 'owner' ? '👑 Владелец' : 'Пользователь') + '</span></td><td class="p-3">' + listings.filter(l => l.userId === x.id).length + '</td><td class="p-3 text-gray-500 whitespace-nowrap">' + fmtDate(x.createdAt) + '</td><td class="p-3">' + (x.id === u.id ? '<span class="text-xs text-gray-400">это вы</span>' : '<button data-adm-userdel="' + x.id + '" class="bg-red-50 text-red-600 hover:bg-red-600 hover:text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition">Удалить</button>') + '</td></tr>').join('') +
+        '</tbody></table></div>' +
+      '</div>' +
+      '<div class="bg-white border border-gray-200 rounded-2xl p-4 sm:p-6 mb-6"><h2 class="text-lg font-bold mb-4">Информация о сайте</h2><div id="settingsMsg"></div><form id="settingsForm" class="space-y-4"><div class="grid sm:grid-cols-2 gap-4">' +
+        '<div><label class="block text-sm font-semibold mb-1">Название сайта</label><input name="siteTitle" value="' + esc(settings.siteTitle) + '" class="w-full h-11 px-4 border border-gray-300 rounded-xl outline-none"></div>' +
+        '<div><label class="block text-sm font-semibold mb-1">Телефон (Контакты)</label><input name="contactPhone" value="' + esc(settings.contactPhone) + '" class="w-full h-11 px-4 border border-gray-300 rounded-xl outline-none"></div>' +
+        '<div class="sm:col-span-2"><label class="block text-sm font-semibold mb-1">Заголовок на главной</label><input name="heroTitle" value="' + esc(settings.heroTitle) + '" class="w-full h-11 px-4 border border-gray-300 rounded-xl outline-none"></div>' +
+        '<div class="sm:col-span-2"><label class="block text-sm font-semibold mb-1">Подзаголовок на главной</label><input name="heroSubtitle" value="' + esc(settings.heroSubtitle) + '" class="w-full h-11 px-4 border border-gray-300 rounded-xl outline-none"></div>' +
+        '<div class="sm:col-span-2"><label class="block text-sm font-semibold mb-1">Текст «О нас»</label><textarea name="aboutText" rows="4" class="w-full px-4 py-3 border border-gray-300 rounded-xl outline-none resize-y">' + esc(settings.aboutText) + '</textarea></div>' +
+      '</div><button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-2.5 rounded-xl transition">Сохранить изменения</button></form></div>' +
+      '<div class="bg-white border border-red-200 rounded-2xl p-4 sm:p-6"><h2 class="text-lg font-bold mb-2 text-red-600">Опасная зона</h2><p class="text-sm text-gray-500 mb-4">Удалить ВСЕ данные сайта из браузера. Действие необратимо.</p><button id="resetAll" class="bg-red-600 hover:bg-red-700 text-white font-semibold px-6 py-2.5 rounded-xl transition">Сбросить всё</button></div>' +
+    '</div>';
+
+    $$('[data-adm-del]').forEach(btn => btn.addEventListener('click', () => {
+      if (!confirm('Удалить объявление?')) return;
+      deleteListing(btn.dataset.admDel);
+      toast('Объявление удалено', 'success');
+      route();
+    }));
+    $$('[data-adm-userdel]').forEach(btn => btn.addEventListener('click', () => {
+      if (!confirm('Удалить пользователя вместе с его объявлениями?')) return;
+      const id = btn.dataset.admUserdel;
+      DATA.listings().filter(l => l.userId === id).forEach(l => deleteListing(l.id));
+      DATA.saveUsers(DATA.users().filter(x => x.id !== id));
+      const n = DATA.notifications(); delete n[id]; DATA.saveNotifications(n);
+      const f = DATA.favorites(); delete f[id]; DATA.saveFavorites(f);
+      const h = DATA.history(); delete h[id]; DATA.saveHistory(h);
+      const th = DATA.threads().filter(t => t.buyerId !== id && t.sellerId !== id);
+      DATA.saveThreads(th);
+      toast('Пользователь удалён', 'success');
+      route();
+    }));
+    $('#settingsForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const msg = $('#settingsMsg');
+      msg.innerHTML = '';
+      const fd = new FormData(e.target);
+      const payload = {};
+      for (const [k, v] of fd.entries()) payload[k] = v;
+      DATA.saveSettings({ ...DATA.settings(), ...payload });
+      msg.innerHTML = '<div class="bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm p-3 rounded-xl mb-3">Информация обновлена</div>';
+      toast('Настройки сохранены', 'success');
+    });
+    $('#resetAll').addEventListener('click', () => {
+      if (!confirm('Удалить ВСЕ данные? Это действие необратимо.')) return;
+      if (!confirm('Точно удалить? Аккаунты и объявления будут стёрты.')) return;
+      ['users','listings','session','favorites','history','notifications','settings','threads','seenHero'].forEach(k => store.del(k));
+      toast('Все данные сброшены', 'success');
+      location.hash = '#/';
+      setTimeout(() => location.reload(), 400);
+    });
+  }
+
+  async function viewAbout() {
+    const s = getSettings();
+    $('#app').innerHTML = '<div class="bg-gradient-to-b from-white to-gray-50 border-b border-gray-200"><div class="max-w-4xl mx-auto px-4 py-10 sm:py-14"><h1 class="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight mb-3">О площадке «Уют рядом»</h1><p class="text-gray-500 text-base sm:text-lg">Мы делаем покупку и продажу простой и понятной.</p></div></div>' +
+      '<div class="max-w-4xl mx-auto px-4 py-8 sm:py-10"><p class="text-gray-700 text-sm sm:text-base leading-relaxed whitespace-pre-wrap">' + esc(s.aboutText) + '</p>' +
+      '<div class="grid sm:grid-cols-2 gap-4 sm:gap-5 mt-8">' +
+        '<div class="bg-white border border-gray-200 rounded-2xl p-5"><div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 grid place-items-center text-lg mb-3">🎯</div><h3 class="font-bold mb-1">Наша цель</h3><p class="text-sm text-gray-500">Собрать в одном месте актуальные предложения.</p></div>' +
+        '<div class="bg-white border border-gray-200 rounded-2xl p-5"><div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 grid place-items-center text-lg mb-3">✅</div><h3 class="font-bold mb-1">Только реальные объявления</h3><p class="text-sm text-gray-500">Каждое объявление публикуется вручную и содержит настоящие фото и цену.</p></div>' +
+        '<div class="bg-white border border-gray-200 rounded-2xl p-5"><div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 grid place-items-center text-lg mb-3">💬</div><h3 class="font-bold mb-1">Общение с продавцом</h3><p class="text-sm text-gray-500">Пишите продавцу напрямую — без посредников и комиссий.</p></div>' +
+        '<div class="bg-white border border-gray-200 rounded-2xl p-5"><div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 grid place-items-center text-lg mb-3">📱</div><h3 class="font-bold mb-1">Удобно на любом устройстве</h3><p class="text-sm text-gray-500">Сайт хорошо работает на компьютере, планшете и телефоне.</p></div>' +
+      '</div></div>';
+  }
+
+  async function viewContacts() {
+    const s = getSettings();
+    $('#app').innerHTML = '<div class="bg-gradient-to-b from-white to-gray-50 border-b border-gray-200"><div class="max-w-4xl mx-auto px-4 py-10 sm:py-14"><h1 class="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight mb-3">Контакты</h1><p class="text-gray-500 text-base sm:text-lg">Свяжитесь с нами.</p></div></div>' +
+      '<div class="max-w-2xl mx-auto px-4 py-8 sm:py-12"><div class="bg-white border border-gray-200 rounded-3xl p-6 sm:p-8 text-center">' +
+        '<div class="w-16 h-16 rounded-2xl bg-blue-50 text-blue-600 grid place-items-center text-2xl mx-auto mb-4">📞</div>' +
+        '<h2 class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-2">Телефон</h2>' +
+        '<a href="tel:' + esc(String(s.contactPhone).replace(/[^\d+]/g, '')) + '" class="text-2xl sm:text-3xl md:text-4xl font-extrabold text-gray-900 hover:text-blue-600 transition break-all">' + esc(s.contactPhone) + '</a>' +
+        '<p class="text-sm text-gray-500 mt-4">Позвоните или напишите продавцу прямо на сайте через объявление.</p>' +
+      '</div></div>';
+  }
+
+  async function viewHelp() {
+    const faq = [
+      ['Как найти нужный товар?', 'Откройте раздел «Каталог» и воспользуйтесь фильтрами: цена, тип, состояние, материал, цвет и город. Также можно ввести название или часть описания в строку поиска.'],
+      ['Кто может размещать объявления?', 'Объявления на площадке публикует только владелец сайта. Обычные пользователи могут просматривать каталог, ставить лайки, писать продавцу и просматривать историю.'],
+      ['Как добавить товар в избранное?', 'Нажмите на сердечко в карточке объявления или на странице товара. Все сохранённые позиции доступны в разделе «Избранное».'],
+      ['Как написать продавцу?', 'Откройте объявление и нажмите «Написать продавцу». Продавец получит уведомление и сможет вам ответить — вся переписка сохранится в разделе «Сообщения».'],
+      ['Что такое «Код» при регистрации?', 'Это необязательное поле. Обычному пользователю его заполнять не нужно. Код даёт специальную роль и доступ к публикации объявлений.'],
+      ['Мои данные сохраняются?', 'Да. Аккаунты, объявления, фотографии, сообщения, избранное и настройки сохраняются в браузере и не пропадают после перезагрузки страницы.']
+    ];
+    $('#app').innerHTML = '<div class="bg-gradient-to-b from-white to-gray-50 border-b border-gray-200"><div class="max-w-4xl mx-auto px-4 py-10 sm:py-14"><h1 class="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight mb-3">Помощь</h1><p class="text-gray-500 text-base sm:text-lg">Ответы на самые популярные вопросы.</p></div></div>' +
+      '<div class="max-w-3xl mx-auto px-4 py-8 sm:py-10"><div class="space-y-3">' +
+      faq.map(([q, a], i) => '<details class="bg-white border border-gray-200 rounded-2xl p-4 sm:p-5 group"' + (i === 0 ? ' open' : '') + '><summary class="cursor-pointer font-semibold flex justify-between items-center gap-4 text-sm sm:text-base"><span>' + esc(q) + '</span><span class="text-gray-400 text-xl chev transition-transform">+</span></summary><p class="text-gray-600 text-sm mt-3 leading-relaxed">' + esc(a) + '</p></details>').join('') +
+      '</div></div>';
+  }
+
+  async function boot() {
+    $('#year').textContent = new Date().getFullYear();
+
+    const burger = $('#burger');
+    const mobileNav = $('#mobileNav');
+    if (burger && mobileNav) {
+      burger.addEventListener('click', () => {
+        mobileNav.classList.toggle('hidden');
+        mobileNav.classList.toggle('flex');
+      });
+      mobileNav.addEventListener('click', (e) => {
+        if (e.target.tagName === 'A') {
+          mobileNav.classList.add('hidden');
+          mobileNav.classList.remove('flex');
+        }
+      });
+    }
+    window.addEventListener('hashchange', route);
+    route();
+  }
+  document.addEventListener('DOMContentLoaded', boot);
+})();
+</script>
+</body>
+</html>
