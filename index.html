@@ -102,9 +102,8 @@
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const nowISO = () => new Date().toISOString();
 
-  // Новые категории товаров
+  // Категории и типы
   const CATEGORIES = ['Ковёр', 'Ковролин', 'Линолеум', 'Дверь', 'Шторы', 'Тюль', 'Другое'];
-  // Типы для дверей (появляются, если выбрана категория "Дверь")
   const DOOR_TYPES = ['Межкомнатная', 'Входная', 'Металлическая', 'Деревянная', 'Стеклянная', 'Раздвижная', 'Другая'];
 
   const store = {
@@ -253,7 +252,14 @@
     DATA.saveNotifications(all);
   }
 
+  // ДОПОЛНИТЕЛЬНАЯ ЗАЩИТА: Создание объявления только для владельца
   function createListing(data, userId) {
+    const users = DATA.users();
+    const u = users.find(x => x.id === userId);
+    if (!u || u.role !== 'owner') {
+      throw new Error('Только создатель сайта имеет право публиковать объявления.');
+    }
+
     const listings = DATA.listings();
     const listing = {
       id: uid(), userId,
@@ -273,7 +279,12 @@
     DATA.saveListings(listings);
     return listing;
   }
+
+  // ДОПОЛНИТЕЛЬНАЯ ЗАЩИТА: Редактирование только для владельца
   function updateListing(id, data) {
+    const u = currentUser();
+    if (!u || u.role !== 'owner') throw new Error('Только создатель сайта может изменять объявления.');
+    
     const listings = DATA.listings();
     const i = listings.findIndex(l => l.id === id);
     if (i === -1) throw new Error('Объявление не найдено');
@@ -281,7 +292,12 @@
     DATA.saveListings(listings);
     return listings[i];
   }
+
+  // ДОПОЛНИТЕЛЬНАЯ ЗАЩИТА: Удаление только для владельца
   function deleteListing(id) {
+    const u = currentUser();
+    if (!u || u.role !== 'owner') throw new Error('Только создатель сайта может удалять объявления.');
+
     DATA.saveListings(DATA.listings().filter(l => l.id !== id));
     const f = DATA.favorites();
     Object.keys(f).forEach(k => f[k] = f[k].filter(x => x !== id));
@@ -291,7 +307,6 @@
     DATA.saveHistory(h);
   }
 
-  // Обновленная фильтрация без города и состояния
   function filterListings({ q, category, doorType, material, color, min, max, sort }) {
     let list = DATA.listings().slice();
     if (q) { const lq = String(q).toLowerCase(); list = list.filter(l => l.title.toLowerCase().includes(lq) || l.description.toLowerCase().includes(lq)); }
@@ -477,8 +492,12 @@
     const box = $('#headerActions');
     const parts = [];
 
-    if (u && u.role === 'owner') parts.push('<a href="#/create" class="hidden sm:inline-flex items-center bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition">Разместить</a>');
-    else parts.push('<button id="needOwnerBtn" class="hidden sm:inline-flex items-center bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition">Разместить</button>');
+    if (u && u.role === 'owner') {
+      parts.push('<a href="#/create" class="hidden sm:inline-flex items-center bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition">Разместить</a>');
+    } else {
+      // Обычным пользователям показываем заблокированную кнопку
+      parts.push('<button id="needOwnerBtn" class="hidden sm:inline-flex items-center bg-gray-100 text-gray-400 cursor-not-allowed text-sm font-semibold px-4 py-2 rounded-xl transition" title="Доступно только создателю сайта">🔒 Разместить</button>');
+    }
 
     if (u) {
       const unreadN = getUnreadCount();
@@ -518,11 +537,12 @@
     if (lo) lo.addEventListener('click', () => { logout(); toast('Вы вышли'); location.hash = '#/'; route(); });
 
     const no = $('#needOwnerBtn');
-    if (no) no.addEventListener('click', () => {
-      if (!currentUser()) { toast('Сначала войдите в аккаунт'); location.hash = '#/login'; }
-      else toast('Размещение объявлений доступно только владельцу сайта', 'error');
+    if (no) no.addEventListener('click', (e) => {
+      e.preventDefault();
+      toast('Размещение объявлений доступно только создателю сайта', 'error');
     });
   }
+
   function updateNavActive() {
     const cur = parseHash().path;
     $$('#mainNav a').forEach(a => {
@@ -550,6 +570,7 @@
         '<a href="#/listing/' + l.id + '" class="mt-2 block text-center border border-gray-300 hover:border-blue-600 hover:text-blue-600 font-semibold text-sm py-2 rounded-xl transition">Подробнее</a>' +
       '</div></article>';
   }
+
   function bindCardFavs(root = document) {
     $$('[data-fav]', root).forEach(btn => {
       btn.addEventListener('click', (e) => {
@@ -607,7 +628,7 @@
         '</div>' +
         (top.length
           ? '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">' + top.map(renderCard).join('') + '</div>'
-          : '<div class="text-center py-16 sm:py-20 bg-white rounded-2xl border border-dashed border-gray-300"><p class="text-5xl mb-4">📦</p><h3 class="text-lg sm:text-xl font-bold mb-2">Пока нет объявлений</h3><p class="text-gray-500 mb-6 text-sm sm:text-base px-4">Как только владелец опубликует первый товар, он появится здесь.</p><a href="#/register" class="inline-block bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-3 rounded-xl transition">Зарегистрироваться</a></div>') +
+          : '<div class="text-center py-16 sm:py-20 bg-white rounded-2xl border border-dashed border-gray-300"><p class="text-5xl mb-4">📦</p><h3 class="text-lg sm:text-xl font-bold mb-2">Пока нет объявлений</h3><p class="text-gray-500 mb-6 text-sm sm:text-base px-4">Как только создатель опубликует первый товар, он появится здесь.</p><a href="#/register" class="inline-block bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-3 rounded-xl transition">Зарегистрироваться</a></div>') +
       '</section>' +
       '<section class="max-w-7xl mx-auto px-4 pb-16">' +
         '<div class="text-center mb-8 sm:mb-10">' +
@@ -733,7 +754,7 @@
             '<div class="bg-white p-3"><div class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Размер</div><div class="font-semibold text-sm">' + esc(L.size || '—') + '</div></div>' +
             '<div class="bg-white p-3"><div class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Город</div><div class="font-semibold text-sm">' + esc(L.city || '—') + '</div></div>' +
           '</div>' +
-          (seller ? '<div class="bg-white border border-gray-200 rounded-2xl p-4 mb-6 flex items-center gap-3"><span class="w-11 h-11 rounded-full bg-gradient-to-br from-blue-600 to-sky-500 text-white grid place-items-center font-bold text-lg flex-none">' + esc((seller.email[0] || '?').toUpperCase()) + '</span><div class="min-w-0"><b class="block text-sm truncate">' + esc(seller.email) + '</b><span class="text-xs text-gray-500">' + (seller.role === 'owner' ? '👑 Владелец площадки' : 'Продавец') + '</span></div></div>' : '') +
+          (seller ? '<div class="bg-white border border-gray-200 rounded-2xl p-4 mb-6 flex items-center gap-3"><span class="w-11 h-11 rounded-full bg-gradient-to-br from-blue-600 to-sky-500 text-white grid place-items-center font-bold text-lg flex-none">' + esc((seller.email[0] || '?').toUpperCase()) + '</span><div class="min-w-0"><b class="block text-sm truncate">' + esc(seller.email) + '</b><span class="text-xs text-gray-500">' + (seller.role === 'owner' ? '👑 Создатель сайта' : 'Продавец') + '</span></div></div>' : '') +
           '<h3 class="font-bold text-lg mb-2">Описание</h3>' +
           '<p class="text-gray-600 leading-relaxed whitespace-pre-wrap mb-6 text-sm sm:text-base">' + esc(L.description || 'Описание не указано.') + '</p>' +
           '<p class="text-xs text-gray-400">Опубликовано: ' + fmtDT(L.createdAt) + (L.updatedAt !== L.createdAt ? ' · обновлено: ' + fmtDT(L.updatedAt) : '') + '</p>' +
@@ -846,8 +867,8 @@
     $('#app').innerHTML = '<div class="max-w-6xl mx-auto px-4 py-6 sm:py-8"><div class="grid lg:grid-cols-3 gap-6">' +
       '<div class="space-y-6">' +
         '<div class="bg-white border border-gray-200 rounded-2xl p-6">' +
-          '<div class="flex items-center gap-3 mb-4"><div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-600 to-sky-500 text-white grid place-items-center text-xl font-extrabold flex-none">' + esc((u.email[0] || '?').toUpperCase()) + '</div><div class="min-w-0"><div class="font-bold break-all text-sm">' + esc(u.email) + '</div><span class="inline-block mt-1 text-xs font-semibold px-2.5 py-0.5 rounded-full ' + (isOwner ? 'bg-blue-50 text-blue-600' : 'bg-gray-100 text-gray-600') + '">' + (isOwner ? '👑 Владелец сайта' : 'Пользователь') + '</span></div></div>' +
-          '<div class="space-y-2 text-sm"><div class="flex justify-between border-b border-gray-100 pb-2"><span class="text-gray-500">Дата регистрации</span><b>' + fmtDate(u.createdAt) + '</b></div><div class="flex justify-between"><span class="text-gray-500">Роль</span><b>' + (isOwner ? 'Владелец сайта' : 'Пользователь') + '</b></div></div>' +
+          '<div class="flex items-center gap-3 mb-4"><div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-600 to-sky-500 text-white grid place-items-center text-xl font-extrabold flex-none">' + esc((u.email[0] || '?').toUpperCase()) + '</div><div class="min-w-0"><div class="font-bold break-all text-sm">' + esc(u.email) + '</div><span class="inline-block mt-1 text-xs font-semibold px-2.5 py-0.5 rounded-full ' + (isOwner ? 'bg-blue-50 text-blue-600' : 'bg-gray-100 text-gray-600') + '">' + (isOwner ? '👑 Создатель сайта' : 'Пользователь') + '</span></div></div>' +
+          '<div class="space-y-2 text-sm"><div class="flex justify-between border-b border-gray-100 pb-2"><span class="text-gray-500">Дата регистрации</span><b>' + fmtDate(u.createdAt) + '</b></div><div class="flex justify-between"><span class="text-gray-500">Роль</span><b>' + (isOwner ? 'Создатель сайта' : 'Пользователь') + '</b></div></div>' +
         '</div>' +
         '<div class="bg-white border border-gray-200 rounded-2xl p-6">' +
           '<h2 class="font-bold mb-4">Настройки профиля</h2><div id="pwdMsg"></div>' +
@@ -867,7 +888,7 @@
       '</div>' +
       '<div class="lg:col-span-2 space-y-6">' +
         (isOwner ?
-          '<div class="bg-gradient-to-r from-blue-50 to-sky-50 border border-blue-100 rounded-2xl p-5 flex items-center gap-4"><div class="w-11 h-11 rounded-xl bg-blue-600 text-white grid place-items-center text-lg flex-none">👑</div><div><b class="block">Владелец сайта</b><span class="text-sm text-gray-500">Вам доступны публикация и управление объявлениями.</span></div></div>' +
+          '<div class="bg-gradient-to-r from-blue-50 to-sky-50 border border-blue-100 rounded-2xl p-5 flex items-center gap-4"><div class="w-11 h-11 rounded-xl bg-blue-600 text-white grid place-items-center text-lg flex-none">👑</div><div><b class="block">Создатель сайта</b><span class="text-sm text-gray-500">Вам доступны публикация и управление объявлениями.</span></div></div>' +
           '<div class="bg-white border border-gray-200 rounded-2xl p-6"><div class="flex items-center justify-between mb-4 flex-wrap gap-3"><h2 class="text-lg font-bold">Мои объявления <span class="text-gray-400 font-medium">(' + myListings.length + ')</span></h2><div class="flex gap-2 flex-wrap"><a href="#/admin" class="border border-gray-300 hover:border-blue-600 hover:text-blue-600 text-sm font-semibold px-4 py-2 rounded-xl transition">Панель управления</a><a href="#/create" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition">+ Разместить</a></div></div>' +
             (myListings.length ?
               '<div class="overflow-x-auto border border-gray-200 rounded-xl"><table class="w-full text-sm"><thead class="bg-gray-50 text-xs font-bold text-gray-500 uppercase tracking-wide"><tr><th class="text-left p-3">Объявление</th><th class="text-left p-3">Цена</th><th class="text-left p-3 hidden sm:table-cell">Дата</th><th class="p-3"></th></tr></thead><tbody>' +
@@ -876,7 +897,8 @@
               : '<div class="text-center py-12 border border-dashed border-gray-300 rounded-xl"><p class="text-4xl mb-2">📦</p><p class="font-semibold mb-1">У вас пока нет объявлений</p><p class="text-sm text-gray-500 mb-4">Опубликуйте первый товар — он сразу появится в каталоге.</p><a href="#/create" class="inline-block bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition">Разместить объявление</a></div>') +
           '</div>'
           :
-          '<div class="bg-white border border-gray-200 rounded-2xl p-6"><h2 class="text-lg font-bold mb-2">Возможности аккаунта</h2><p class="text-gray-500 text-sm mb-4">Ваш аккаунт позволяет просматривать каталог, искать товары, ставить лайки, писать продавцу и просматривать историю.</p><div class="bg-blue-50 border border-blue-100 text-blue-600 text-sm p-4 rounded-xl mb-4">Размещение объявлений доступно только владельцу сайта.</div><a href="#/catalog" class="inline-block bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2.5 rounded-xl transition">Перейти в каталог</a></div>'
+          // Текст для обычных пользователей
+          '<div class="bg-white border border-gray-200 rounded-2xl p-6"><h2 class="text-lg font-bold mb-2">Возможности аккаунта</h2><p class="text-gray-500 text-sm mb-4">Ваш аккаунт позволяет просматривать каталог, искать товары, ставить лайки, писать продавцу и просматривать историю.</p><div class="bg-gray-100 border border-gray-200 text-gray-600 text-sm p-4 rounded-xl mb-4 flex items-center gap-3"><span class="text-xl">🔒</span> Размещение объявлений доступно исключительно создателю сайта. Вы не можете публиковать товары.</div><a href="#/catalog" class="inline-block bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2.5 rounded-xl transition">Перейти в каталог</a></div>'
         ) +
         (threads.length ? '<div class="bg-white border border-gray-200 rounded-2xl p-6"><div class="flex items-center justify-between mb-4"><h2 class="text-lg font-bold">Последние диалоги</h2><a href="#/messages" class="text-sm text-blue-600 hover:underline">Все →</a></div><div class="space-y-2">' + threads.slice(0, 3).map(t => {
           const listing = DATA.listings().find(l => l.id === t.listingId);
@@ -904,19 +926,24 @@
 
     $$('[data-del]').forEach(btn => btn.addEventListener('click', () => {
       if (!confirm('Удалить объявление? Действие необратимо.')) return;
-      deleteListing(btn.dataset.del);
-      toast('Объявление удалено', 'success');
-      route();
+      try {
+        deleteListing(btn.dataset.del);
+        toast('Объявление удалено', 'success');
+        route();
+      } catch (err) { toast(err.message, 'error'); }
     }));
   }
 
   async function viewForm(id) {
     const u = currentUser();
     if (!u) { location.hash = '#/login'; return; }
+    
+    // Жесткая блокировка доступа к форме для не-владельцев
     if (u.role !== 'owner') {
-      $('#app').innerHTML = '<div class="max-w-md mx-auto text-center py-20 px-4"><p class="text-5xl mb-4">🔒</p><h1 class="text-2xl font-bold mb-2">Доступ ограничен</h1><p class="text-gray-500 mb-6">Размещение объявлений доступно только владельцу сайта.</p><a href="#/catalog" class="inline-block bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-3 rounded-xl transition">В каталог</a></div>';
+      $('#app').innerHTML = '<div class="max-w-md mx-auto text-center py-20 px-4"><p class="text-5xl mb-4">🔒</p><h1 class="text-2xl font-bold mb-2">Доступ ограничен</h1><p class="text-gray-500 mb-6">Публиковать объявления может только создатель сайта. У вас нет на это прав.</p><a href="#/catalog" class="inline-block bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-3 rounded-xl transition">Вернуться в каталог</a></div>';
       return;
     }
+
     let existing = null;
     if (id) {
       existing = DATA.listings().find(l => l.id === id);
@@ -956,7 +983,6 @@
         '<div class="flex gap-3 flex-wrap pt-2"><button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 h-12 rounded-xl transition">' + (id ? 'Сохранить изменения' : 'Опубликовать') + '</button><a href="#/account" class="border border-gray-300 hover:border-gray-400 font-semibold px-6 h-12 rounded-xl grid place-items-center transition">Отмена</a></div>' +
       '</form></div></div>';
 
-    // Логика скрытия/показа типа двери
     const catSelect = $('#f-category');
     const doorWrap = $('#doorTypeWrap');
     const doorSelect = $('#f-doorType');
@@ -1004,7 +1030,6 @@
       msg.innerHTML = '';
       const btn = e.target.querySelector('button[type=submit]');
       
-      // Проверка картинок
       const keptPhotos = existing && existing.photos ? existing.photos.filter((_, i) => !removeIdx.has(i)) : [];
       if (keptPhotos.length === 0 && pendingPhotos.length === 0) {
         msg.innerHTML = '<div class="bg-red-50 border border-red-200 text-red-700 text-sm p-4 rounded-xl">Пожалуйста, добавьте хотя бы одну фотографию товара.</div>';
@@ -1198,7 +1223,7 @@
     const u = currentUser();
     if (!u) { location.hash = '#/login'; return; }
     if (u.role !== 'owner') {
-      $('#app').innerHTML = '<div class="max-w-md mx-auto text-center py-20 px-4"><p class="text-5xl mb-4">🔒</p><h1 class="text-2xl font-bold mb-2">Доступ запрещён</h1><p class="text-gray-500 mb-6">Эта страница доступна только владельцу сайта.</p><a href="#/" class="inline-block bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-3 rounded-xl transition">На главную</a></div>';
+      $('#app').innerHTML = '<div class="max-w-md mx-auto text-center py-20 px-4"><p class="text-5xl mb-4">🔒</p><h1 class="text-2xl font-bold mb-2">Доступ запрещён</h1><p class="text-gray-500 mb-6">Эта страница доступна только создателю сайта.</p><a href="#/" class="inline-block bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-3 rounded-xl transition">На главную</a></div>';
       return;
     }
     const listings = DATA.listings().slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -1229,7 +1254,7 @@
       '</div>' +
       '<div class="bg-white border border-gray-200 rounded-2xl p-4 sm:p-6 mb-6"><h2 class="text-lg font-bold mb-4">Пользователи (' + users.length + ')</h2>' +
         '<div class="overflow-x-auto border border-gray-200 rounded-xl"><table class="w-full text-sm min-w-[600px]"><thead class="bg-gray-50 text-xs font-bold text-gray-500 uppercase tracking-wide"><tr><th class="text-left p-3">Почта</th><th class="text-left p-3">Роль</th><th class="text-left p-3">Объявлений</th><th class="text-left p-3">Регистрация</th><th class="p-3"></th></tr></thead><tbody>' +
-          users.map(x => '<tr class="border-t border-gray-100 hover:bg-gray-50"><td class="p-3 font-semibold">' + esc(x.email) + '</td><td class="p-3"><span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ' + (x.role === 'owner' ? 'bg-blue-50 text-blue-600' : 'bg-gray-100 text-gray-600') + '">' + (x.role === 'owner' ? '👑 Владелец' : 'Пользователь') + '</span></td><td class="p-3">' + listings.filter(l => l.userId === x.id).length + '</td><td class="p-3 text-gray-500 whitespace-nowrap">' + fmtDate(x.createdAt) + '</td><td class="p-3">' + (x.id === u.id ? '<span class="text-xs text-gray-400">это вы</span>' : '<button data-adm-userdel="' + x.id + '" class="bg-red-50 text-red-600 hover:bg-red-600 hover:text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition">Удалить</button>') + '</td></tr>').join('') +
+          users.map(x => '<tr class="border-t border-gray-100 hover:bg-gray-50"><td class="p-3 font-semibold">' + esc(x.email) + '</td><td class="p-3"><span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ' + (x.role === 'owner' ? 'bg-blue-50 text-blue-600' : 'bg-gray-100 text-gray-600') + '">' + (x.role === 'owner' ? '👑 Создатель' : 'Пользователь') + '</span></td><td class="p-3">' + listings.filter(l => l.userId === x.id).length + '</td><td class="p-3 text-gray-500 whitespace-nowrap">' + fmtDate(x.createdAt) + '</td><td class="p-3">' + (x.id === u.id ? '<span class="text-xs text-gray-400">это вы</span>' : '<button data-adm-userdel="' + x.id + '" class="bg-red-50 text-red-600 hover:bg-red-600 hover:text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition">Удалить</button>') + '</td></tr>').join('') +
         '</tbody></table></div>' +
       '</div>' +
       '<div class="bg-white border border-gray-200 rounded-2xl p-4 sm:p-6 mb-6"><h2 class="text-lg font-bold mb-4">Информация о сайте</h2><div id="settingsMsg"></div><form id="settingsForm" class="space-y-4"><div class="grid sm:grid-cols-2 gap-4">' +
@@ -1244,9 +1269,11 @@
 
     $$('[data-adm-del]').forEach(btn => btn.addEventListener('click', () => {
       if (!confirm('Удалить объявление?')) return;
-      deleteListing(btn.dataset.admDel);
-      toast('Объявление удалено', 'success');
-      route();
+      try {
+        deleteListing(btn.dataset.admDel);
+        toast('Объявление удалено', 'success');
+        route();
+      } catch (err) { toast(err.message, 'error'); }
     }));
     $$('[data-adm-userdel]').forEach(btn => btn.addEventListener('click', () => {
       if (!confirm('Удалить пользователя вместе с его объявлениями?')) return;
@@ -1308,10 +1335,10 @@
   async function viewHelp() {
     const faq = [
       ['Как найти нужный товар?', 'Откройте раздел «Каталог» и воспользуйтесь фильтрами: цена, категория, материал, цвет. Также можно ввести название (например, "тюль") или часть описания в строку поиска.'],
-      ['Кто может размещать объявления?', 'Объявления на площадке публикует только владелец сайта. Обычные пользователи могут просматривать каталог, ставить лайки, писать продавцу и просматривать историю.'],
+      ['Кто может размещать объявления?', 'Объявления на площадке публикует только создатель сайта. Обычные пользователи могут просматривать каталог, ставить лайки, писать продавцу и просматривать историю, но не могут размещать свои товары.'],
       ['Как добавить товар в избранное?', 'Нажмите на сердечко в карточке объявления или на странице товара. Все сохранённые позиции доступны в разделе «Избранное».'],
       ['Как написать продавцу?', 'Откройте объявление и нажмите «Написать продавцу». Продавец получит уведомление и сможет вам ответить — вся переписка сохранится в разделе «Сообщения».'],
-      ['Что такое «Код» при регистрации?', 'Это необязательное поле. Обычному пользователю его заполнять не нужно. Код даёт специальную роль и доступ к публикации объявлений.'],
+      ['Что такое «Код» при регистрации?', 'Это секретное слово, которое даёт права на публикацию. Обычному пользователю его заполнять не нужно.'],
       ['Мои данные сохраняются?', 'Да. Аккаунты, объявления, фотографии, сообщения, избранное и настройки сохраняются в браузере и не пропадают после перезагрузки страницы.']
     ];
     $('#app').innerHTML = '<div class="bg-gradient-to-b from-white to-gray-50 border-b border-gray-200"><div class="max-w-4xl mx-auto px-4 py-10 sm:py-14"><h1 class="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight mb-3">Помощь</h1><p class="text-gray-500 text-base sm:text-lg">Ответы на самые популярные вопросы.</p></div></div>' +
