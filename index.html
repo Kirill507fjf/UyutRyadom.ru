@@ -39,7 +39,7 @@
 <header class="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-gray-200">
   <div class="max-w-7xl mx-auto px-4 h-16 flex items-center gap-4">
     <a href="#/" class="flex items-center gap-2.5 text-lg font-bold tracking-tight flex-none">
-      <!-- Встроенный логотип (SVG), повторяющий ваш -->
+      <!-- Встроенный логотип (SVG) -->
       <span class="w-10 h-10 rounded-xl overflow-hidden flex-none shadow-sm bg-orange-500 grid place-items-center" id="logoBox">
         <svg viewBox="0 0 100 100" class="w-full h-full">
           <rect width="100" height="100" fill="#f97316" />
@@ -102,8 +102,10 @@
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const nowISO = () => new Date().toISOString();
 
-  const TYPES = ['Межкомнатная','Входная','Металлическая','Деревянная','Стеклянная','Раздвижная','Другая'];
-  const CONDITIONS = ['Новая','Отличное состояние','Хорошее состояние','Б/у','Требует ремонта'];
+  // Новые категории товаров
+  const CATEGORIES = ['Ковёр', 'Ковролин', 'Линолеум', 'Дверь', 'Шторы', 'Тюль', 'Другое'];
+  // Типы для дверей (появляются, если выбрана категория "Дверь")
+  const DOOR_TYPES = ['Межкомнатная', 'Входная', 'Металлическая', 'Деревянная', 'Стеклянная', 'Раздвижная', 'Другая'];
 
   const store = {
     get(k, d) { try { const r = localStorage.getItem('dr_' + k); return r ? JSON.parse(r) : d; } catch { return d; } },
@@ -169,8 +171,8 @@
   const SITE_DEFAULTS = {
     siteTitle: 'Уют рядом',
     heroTitle: 'Найдите товар, который подходит именно вам!',
-    heroSubtitle: 'Покупайте и продавайте рядом с вами. Удобно, быстро и просто.',
-    aboutText: '«Уют рядом» — это удобная площадка объявлений. Мы собираем актуальные предложения в одном месте: межкомнатные и входные двери, металлические, деревянные, стеклянные и раздвижные модели. Каждое объявление содержит реальные фотографии, подробное описание, цену и город продажи.',
+    heroSubtitle: 'Покупайте и продавайте ковры, линолеум, двери и шторы рядом с вами. Удобно, быстро и просто.',
+    aboutText: '«Уют рядом» — это удобная площадка объявлений. Мы собираем актуальные предложения в одном месте: ковры, ковролин, линолеум, двери, шторы и тюль. Каждое объявление содержит реальные фотографии, подробное описание и цену.',
     contactPhone: '+7 (918) 495-53-37'
   };
   const getSettings = () => ({ ...SITE_DEFAULTS, ...(DATA.settings() || {}) });
@@ -258,8 +260,8 @@
       title: String(data.title || '').trim(),
       price: Number(data.price) || 0,
       description: String(data.description || '').trim(),
-      doorType: data.doorType || 'Другая',
-      condition: data.condition || 'Новая',
+      category: data.category || 'Другое',
+      doorType: data.doorType || '',
       material: String(data.material || '').trim(),
       color: String(data.color || '').trim(),
       size: String(data.size || '').trim(),
@@ -288,14 +290,15 @@
     Object.keys(h).forEach(k => h[k] = h[k].filter(x => x.listingId !== id));
     DATA.saveHistory(h);
   }
-  function filterListings({ q, type, condition, material, color, city, min, max, sort }) {
+
+  // Обновленная фильтрация без города и состояния
+  function filterListings({ q, category, doorType, material, color, min, max, sort }) {
     let list = DATA.listings().slice();
     if (q) { const lq = String(q).toLowerCase(); list = list.filter(l => l.title.toLowerCase().includes(lq) || l.description.toLowerCase().includes(lq)); }
-    if (type) list = list.filter(l => l.doorType === type);
-    if (condition) list = list.filter(l => l.condition === condition);
+    if (category) list = list.filter(l => l.category === category);
+    if (doorType) list = list.filter(l => l.doorType === doorType);
     if (material) list = list.filter(l => l.material.toLowerCase().includes(material.toLowerCase()));
     if (color) list = list.filter(l => l.color.toLowerCase().includes(color.toLowerCase()));
-    if (city) list = list.filter(l => l.city.toLowerCase().includes(city.toLowerCase()));
     if (min !== '' && min != null && !isNaN(min)) list = list.filter(l => l.price >= Number(min));
     if (max !== '' && max != null && !isNaN(max)) list = list.filter(l => l.price <= Number(max));
     if (sort === 'price_asc') list.sort((a, b) => a.price - b.price);
@@ -408,7 +411,6 @@
     toastTimer = setTimeout(() => { el.classList.remove('toast-show'); }, 3200);
   }
 
-  // Обработчик для глазика
   function bindPasswordToggles() {
     $$('.toggle-pw').forEach(btn => {
       btn.addEventListener('click', (e) => {
@@ -462,7 +464,7 @@
         catch (e) { console.error(e); $('#app').innerHTML = '<div class="max-w-2xl mx-auto p-4 mt-8 bg-red-50 border border-red-200 text-red-700 rounded-xl">' + esc(e.message) + '</div>'; }
         renderHeader();
         updateNavActive();
-        bindPasswordToggles(); // Привязываем глазики после отрисовки
+        bindPasswordToggles();
         return;
       }
     }
@@ -537,14 +539,14 @@
       : '<div class="w-full h-full grid place-items-center text-gray-400 text-sm bg-gray-100">Нет фото</div>';
     return '<article class="bg-white border border-gray-200 rounded-2xl overflow-hidden card-hover flex flex-col">' +
       '<a href="#/listing/' + l.id + '" class="block aspect-[4/3] relative overflow-hidden bg-gray-100">' + cover +
-        '<span class="absolute top-3 left-3 bg-white/95 backdrop-blur text-xs font-semibold px-2.5 py-1 rounded-full shadow-sm">' + esc(l.condition) + '</span>' +
+        '<span class="absolute top-3 left-3 bg-white/95 backdrop-blur text-xs font-semibold px-2.5 py-1 rounded-full shadow-sm">' + esc(l.category) + '</span>' +
         '<button class="absolute top-2.5 right-2.5 w-9 h-9 rounded-full bg-white/95 grid place-items-center shadow-sm transition hover:scale-110" data-fav="' + l.id + '">' + (fav ? '❤️' : '🤍') + '</button>' +
       '</a>' +
       '<div class="p-4 flex flex-col gap-1.5 flex-1">' +
         '<a href="#/listing/' + l.id + '" class="font-bold text-[15px] leading-snug line-clamp-2 hover:text-blue-600">' + esc(l.title) + '</a>' +
         '<div class="text-xl font-extrabold tracking-tight">' + money(l.price) + '</div>' +
         '<p class="text-sm text-gray-500 line-clamp-2">' + esc((l.description || '').slice(0, 100)) + '</p>' +
-        '<div class="mt-auto flex gap-3 text-xs text-gray-500 pt-2 flex-wrap"><span>📍 ' + esc(l.city || '—') + '</span><span>🚪 ' + esc(l.doorType) + '</span></div>' +
+        '<div class="mt-auto flex gap-3 text-xs text-gray-500 pt-2 flex-wrap"><span>📦 ' + esc(l.category) + (l.doorType ? ' / ' + esc(l.doorType) : '') + '</span></div>' +
         '<a href="#/listing/' + l.id + '" class="mt-2 block text-center border border-gray-300 hover:border-blue-600 hover:text-blue-600 font-semibold text-sm py-2 rounded-xl transition">Подробнее</a>' +
       '</div></article>';
   }
@@ -575,10 +577,10 @@
             '<h1 class="text-3xl sm:text-4xl md:text-6xl font-extrabold tracking-tight mb-4 leading-tight">' + esc(s.heroTitle) + '</h1>' +
             '<p class="text-gray-500 text-base sm:text-lg max-w-2xl mx-auto mb-8">' + esc(s.heroSubtitle) + '</p>' +
             '<form id="heroSearch" class="flex flex-col sm:flex-row gap-2 bg-white p-2 rounded-2xl border border-gray-200 shadow-sm max-w-xl mx-auto">' +
-              '<input type="search" name="q" placeholder="Например: межкомнатная дубовая…" class="flex-1 h-12 px-4 bg-transparent outline-none text-base rounded-xl">' +
+              '<input type="search" name="q" placeholder="Например: ковёр, тюль, входная дверь…" class="flex-1 h-12 px-4 bg-transparent outline-none text-base rounded-xl">' +
               '<button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 h-12 rounded-xl transition">Найти</button>' +
             '</form>' +
-            (all.length ? '<p class="text-sm text-gray-500 mt-6"><b class="text-gray-900">' + all.length + '</b> ' + (all.length === 1 ? 'объявление' : all.length < 5 ? 'объявления' : 'объявлений') + ' в каталоге</p>' : '') +
+            (all.length ? '<p class="text-sm text-gray-500 mt-6"><b class="text-gray-900">' + all.length + '</b> ' + (all.length === 1 ? 'товар' : all.length < 5 ? 'товара' : 'товаров') + ' в каталоге</p>' : '') +
           '</div>' +
         '</section>'
       : '<section class="bg-gradient-to-b from-white to-gray-50 border-b border-gray-200">' +
@@ -591,7 +593,7 @@
         '</section>';
 
     const features = [
-      { icon: '🔎', title: 'Удобный поиск', desc: 'Фильтры по цене, типу, состоянию, материалу, цвету и городу — найдите нужное за минуту.', grad: 'from-blue-500 to-sky-500' },
+      { icon: '🔎', title: 'Удобный поиск', desc: 'Фильтры по цене, категории, материалу и цвету — найдите нужное за минуту.', grad: 'from-blue-500 to-sky-500' },
       { icon: '📸', title: 'Реальные фотографии', desc: 'Каждое объявление содержит настоящие снимки товара, чтобы вы точно знали, что покупаете.', grad: 'from-purple-500 to-pink-500' },
       { icon: '💬', title: 'Общение с продавцом', desc: 'Пишите продавцу прямо на сайте — получайте ответы и обсуждайте детали без посредников.', grad: 'from-emerald-500 to-teal-500' },
       { icon: '❤️', title: 'Избранное', desc: 'Сохраняйте понравившиеся товары в избранное и возвращайтесь к ним в любой момент.', grad: 'from-rose-500 to-orange-500' }
@@ -605,7 +607,7 @@
         '</div>' +
         (top.length
           ? '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">' + top.map(renderCard).join('') + '</div>'
-          : '<div class="text-center py-16 sm:py-20 bg-white rounded-2xl border border-dashed border-gray-300"><p class="text-5xl mb-4">🚪</p><h3 class="text-lg sm:text-xl font-bold mb-2">Пока нет объявлений</h3><p class="text-gray-500 mb-6 text-sm sm:text-base px-4">Как только владелец опубликует первый товар, он появится здесь.</p><a href="#/register" class="inline-block bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-3 rounded-xl transition">Зарегистрироваться</a></div>') +
+          : '<div class="text-center py-16 sm:py-20 bg-white rounded-2xl border border-dashed border-gray-300"><p class="text-5xl mb-4">📦</p><h3 class="text-lg sm:text-xl font-bold mb-2">Пока нет объявлений</h3><p class="text-gray-500 mb-6 text-sm sm:text-base px-4">Как только владелец опубликует первый товар, он появится здесь.</p><a href="#/register" class="inline-block bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-3 rounded-xl transition">Зарегистрироваться</a></div>') +
       '</section>' +
       '<section class="max-w-7xl mx-auto px-4 pb-16">' +
         '<div class="text-center mb-8 sm:mb-10">' +
@@ -636,22 +638,30 @@
 
   async function viewCatalog(params) {
     const f = {
-      q: params.get('q') || '', type: params.get('type') || '', condition: params.get('condition') || '',
-      material: params.get('material') || '', color: params.get('color') || '', city: params.get('city') || '',
-      min: params.get('min') || '', max: params.get('max') || '', sort: params.get('sort') || 'new'
+      q: params.get('q') || '', 
+      category: params.get('category') || '', 
+      doorType: params.get('doorType') || '',
+      material: params.get('material') || '', 
+      color: params.get('color') || '', 
+      min: params.get('min') || '', 
+      max: params.get('max') || '', 
+      sort: params.get('sort') || 'new'
     };
     const results = filterListings(f);
 
     $('#app').innerHTML = '<div class="max-w-7xl mx-auto px-4 py-6 sm:py-8"><div class="flex flex-col lg:flex-row gap-6">' +
       '<aside class="lg:w-64 flex-none bg-white border border-gray-200 rounded-2xl p-5 h-fit lg:sticky lg:top-24">' +
         '<h3 class="font-bold mb-4">Фильтры</h3><div class="space-y-4">' +
-          '<div><label class="block text-xs font-semibold text-gray-500 mb-1">Поиск</label><input id="f-q" type="search" value="' + esc(f.q) + '" placeholder="Название или описание" class="w-full h-10 px-3 border border-gray-300 rounded-lg text-sm outline-none"></div>' +
+          '<div><label class="block text-xs font-semibold text-gray-500 mb-1">Поиск</label><input id="f-q" type="search" value="' + esc(f.q) + '" placeholder="Название, описание, тюль..." class="w-full h-10 px-3 border border-gray-300 rounded-lg text-sm outline-none"></div>' +
+          
+          '<div><label class="block text-xs font-semibold text-gray-500 mb-1">Категория</label><select id="f-cat" class="w-full h-10 px-3 border border-gray-300 rounded-lg text-sm outline-none"><option value="">Все</option>' + CATEGORIES.map(c => '<option value="' + esc(c) + '"' + (f.category === c ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select></div>' +
+          
+          '<div id="filterDoorTypeWrap" style="display:' + (f.category === 'Дверь' ? 'block' : 'none') + '"><label class="block text-xs font-semibold text-gray-500 mb-1">Тип двери</label><select id="f-door" class="w-full h-10 px-3 border border-gray-300 rounded-lg text-sm outline-none"><option value="">Любой</option>' + DOOR_TYPES.map(t => '<option value="' + esc(t) + '"' + (f.doorType === t ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select></div>' +
+
           '<div><label class="block text-xs font-semibold text-gray-500 mb-1">Цена, ₽</label><div class="flex gap-2"><input id="f-min" type="number" min="0" placeholder="от" value="' + esc(f.min) + '" class="w-1/2 h-10 px-3 border border-gray-300 rounded-lg text-sm outline-none"><input id="f-max" type="number" min="0" placeholder="до" value="' + esc(f.max) + '" class="w-1/2 h-10 px-3 border border-gray-300 rounded-lg text-sm outline-none"></div></div>' +
-          '<div><label class="block text-xs font-semibold text-gray-500 mb-1">Тип</label><select id="f-type" class="w-full h-10 px-3 border border-gray-300 rounded-lg text-sm outline-none"><option value="">Все</option>' + TYPES.map(t => '<option value="' + esc(t) + '"' + (f.type === t ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select></div>' +
-          '<div><label class="block text-xs font-semibold text-gray-500 mb-1">Состояние</label><select id="f-cond" class="w-full h-10 px-3 border border-gray-300 rounded-lg text-sm outline-none"><option value="">Любое</option>' + CONDITIONS.map(c => '<option value="' + esc(c) + '"' + (f.condition === c ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select></div>' +
+          
           '<div><label class="block text-xs font-semibold text-gray-500 mb-1">Материал</label><input id="f-mat" type="text" value="' + esc(f.material) + '" placeholder="дуб, сосна, МДФ…" class="w-full h-10 px-3 border border-gray-300 rounded-lg text-sm outline-none"></div>' +
           '<div><label class="block text-xs font-semibold text-gray-500 mb-1">Цвет</label><input id="f-color" type="text" value="' + esc(f.color) + '" placeholder="белый, венге…" class="w-full h-10 px-3 border border-gray-300 rounded-lg text-sm outline-none"></div>' +
-          '<div><label class="block text-xs font-semibold text-gray-500 mb-1">Город</label><input id="f-city" type="text" value="' + esc(f.city) + '" placeholder="Москва" class="w-full h-10 px-3 border border-gray-300 rounded-lg text-sm outline-none"></div>' +
           '<div><label class="block text-xs font-semibold text-gray-500 mb-1">Сортировка</label><select id="f-sort" class="w-full h-10 px-3 border border-gray-300 rounded-lg text-sm outline-none"><option value="new"' + (f.sort === 'new' ? ' selected' : '') + '>Сначала новые</option><option value="price_asc"' + (f.sort === 'price_asc' ? ' selected' : '') + '>Сначала дешёвые</option><option value="price_desc"' + (f.sort === 'price_desc' ? ' selected' : '') + '>Сначала дорогие</option></select></div>' +
           '<button id="applyFilters" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl transition">Применить</button>' +
           '<button id="resetFilters" class="w-full text-gray-500 hover:text-gray-900 text-sm py-1">Сбросить</button>' +
@@ -663,10 +673,16 @@
           : '<div class="text-center py-16 sm:py-20 bg-white rounded-2xl border border-dashed border-gray-300"><p class="text-5xl mb-4">🔍</p><h3 class="text-lg sm:text-xl font-bold mb-2">Ничего не найдено</h3><p class="text-gray-500 mb-4 text-sm">Попробуйте изменить параметры поиска.</p><button id="resetEmpty" class="text-blue-600 font-semibold hover:underline">Сбросить фильтры</button></div>') +
       '</div></div></div>';
 
+    const catSelect = $('#f-cat');
+    const doorWrap = $('#filterDoorTypeWrap');
+    catSelect.addEventListener('change', () => {
+      doorWrap.style.display = catSelect.value === 'Дверь' ? 'block' : 'none';
+    });
+
     const apply = () => {
       const p = new URLSearchParams();
       const get = (id) => $(id)?.value.trim() || '';
-      const vals = { q: get('#f-q'), type: get('#f-type'), condition: get('#f-cond'), material: get('#f-mat'), color: get('#f-color'), city: get('#f-city'), min: get('#f-min'), max: get('#f-max'), sort: get('#f-sort') };
+      const vals = { q: get('#f-q'), category: get('#f-cat'), doorType: get('#f-door'), material: get('#f-mat'), color: get('#f-color'), min: get('#f-min'), max: get('#f-max'), sort: get('#f-sort') };
       Object.entries(vals).forEach(([k, v]) => { if (v && !(k === 'sort' && v === 'new')) p.set(k, v); });
       location.hash = '#/catalog' + (p.toString() ? '?' + p.toString() : '');
     };
@@ -682,7 +698,7 @@
   async function viewListing(id) {
     const L = DATA.listings().find(l => l.id === id);
     if (!L) {
-      $('#app').innerHTML = '<div class="max-w-md mx-auto text-center py-20 px-4"><p class="text-5xl mb-4">🚪</p><h1 class="text-2xl font-bold mb-2">Объявление не найдено</h1><a href="#/catalog" class="text-blue-600 font-semibold hover:underline">В каталог</a></div>';
+      $('#app').innerHTML = '<div class="max-w-md mx-auto text-center py-20 px-4"><p class="text-5xl mb-4">📦</p><h1 class="text-2xl font-bold mb-2">Объявление не найдено</h1><a href="#/catalog" class="text-blue-600 font-semibold hover:underline">В каталог</a></div>';
       return;
     }
     recordView(id);
@@ -702,7 +718,7 @@
         (photos.length > 1 ? '<div class="grid grid-cols-5 gap-2" id="thumbs">' + photos.map((p, i) => '<button data-i="' + i + '" class="aspect-square rounded-xl overflow-hidden border-2 ' + (i === 0 ? 'border-blue-600' : 'border-transparent') + ' transition"><img src="' + esc(p) + '" class="w-full h-full object-cover"></button>').join('') + '</div>' : '') +
         '</div>' +
         '<div>' +
-          '<div class="flex gap-2 mb-3 flex-wrap"><span class="bg-blue-50 text-blue-600 text-xs font-semibold px-3 py-1 rounded-full">' + esc(L.doorType) + '</span><span class="bg-gray-100 text-gray-700 text-xs font-semibold px-3 py-1 rounded-full">' + esc(L.condition) + '</span></div>' +
+          '<div class="flex gap-2 mb-3 flex-wrap"><span class="bg-blue-50 text-blue-600 text-xs font-semibold px-3 py-1 rounded-full">' + esc(L.category) + (L.doorType ? ' / ' + esc(L.doorType) : '') + '</span></div>' +
           '<h1 class="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight mb-3">' + esc(L.title) + '</h1>' +
           '<div class="text-3xl sm:text-4xl font-extrabold tracking-tight mb-6">' + money(L.price) + '</div>' +
           '<div class="flex flex-wrap gap-2 mb-6">' +
@@ -800,7 +816,6 @@
       const btn = e.target.querySelector('button[type=submit]');
       btn.disabled = true; btn.textContent = 'Создание…';
       
-      // Валидация прямо перед отправкой
       const pw = e.target.password.value;
       const pw2 = e.target.password2.value;
       if (pw !== pw2) {
@@ -858,7 +873,7 @@
               '<div class="overflow-x-auto border border-gray-200 rounded-xl"><table class="w-full text-sm"><thead class="bg-gray-50 text-xs font-bold text-gray-500 uppercase tracking-wide"><tr><th class="text-left p-3">Объявление</th><th class="text-left p-3">Цена</th><th class="text-left p-3 hidden sm:table-cell">Дата</th><th class="p-3"></th></tr></thead><tbody>' +
               myListings.map(l => '<tr class="border-t border-gray-100 hover:bg-gray-50"><td class="p-3"><div class="flex items-center gap-3">' + (l.photos && l.photos.length ? '<img src="' + esc(l.photos[0]) + '" class="w-11 h-11 rounded-lg object-cover flex-none" alt="">' : '<div class="w-11 h-11 rounded-lg bg-gray-100 flex-none"></div>') + '<a href="#/listing/' + l.id + '" class="font-semibold hover:text-blue-600">' + esc(l.title) + '</a></div></td><td class="p-3 whitespace-nowrap">' + money(l.price) + '</td><td class="p-3 text-gray-500 hidden sm:table-cell whitespace-nowrap">' + fmtDate(l.createdAt) + '</td><td class="p-3"><div class="flex gap-2 justify-end flex-wrap"><a href="#/edit/' + l.id + '" class="border border-gray-300 hover:border-blue-600 hover:text-blue-600 text-xs font-semibold px-3 py-1.5 rounded-lg transition">Изменить</a><button data-del="' + l.id + '" class="bg-red-50 text-red-600 hover:bg-red-600 hover:text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition">Удалить</button></div></td></tr>').join('') +
               '</tbody></table></div>'
-              : '<div class="text-center py-12 border border-dashed border-gray-300 rounded-xl"><p class="text-4xl mb-2">🚪</p><p class="font-semibold mb-1">У вас пока нет объявлений</p><p class="text-sm text-gray-500 mb-4">Опубликуйте первый товар — он сразу появится в каталоге.</p><a href="#/create" class="inline-block bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition">Разместить объявление</a></div>') +
+              : '<div class="text-center py-12 border border-dashed border-gray-300 rounded-xl"><p class="text-4xl mb-2">📦</p><p class="font-semibold mb-1">У вас пока нет объявлений</p><p class="text-sm text-gray-500 mb-4">Опубликуйте первый товар — он сразу появится в каталоге.</p><a href="#/create" class="inline-block bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition">Разместить объявление</a></div>') +
           '</div>'
           :
           '<div class="bg-white border border-gray-200 rounded-2xl p-6"><h2 class="text-lg font-bold mb-2">Возможности аккаунта</h2><p class="text-gray-500 text-sm mb-4">Ваш аккаунт позволяет просматривать каталог, искать товары, ставить лайки, писать продавцу и просматривать историю.</p><div class="bg-blue-50 border border-blue-100 text-blue-600 text-sm p-4 rounded-xl mb-4">Размещение объявлений доступно только владельцу сайта.</div><a href="#/catalog" class="inline-block bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2.5 rounded-xl transition">Перейти в каталог</a></div>'
@@ -909,6 +924,8 @@
       if (existing.userId !== u.id) { toast('Нет прав на это объявление', 'error'); location.hash = '#/account'; return; }
     }
     const v = (k, d = '') => esc(existing ? existing[k] ?? d : d);
+    const currentCat = existing ? existing.category : CATEGORIES[0];
+    const doorTypeDisplay = currentCat === 'Дверь' ? 'block' : 'none';
 
     $('#app').innerHTML = '<div class="max-w-3xl mx-auto px-4 py-6 sm:py-8"><div class="bg-white border border-gray-200 rounded-3xl p-5 sm:p-8">' +
       '<h1 class="text-xl sm:text-2xl font-extrabold mb-1">' + (id ? 'Редактировать объявление' : 'Разместить объявление') + '</h1>' +
@@ -916,23 +933,43 @@
       '<div id="formMsg"></div>' +
       '<form id="listingForm" class="space-y-5">' +
         '<div class="grid sm:grid-cols-2 gap-4">' +
-          '<div class="sm:col-span-2"><label class="block text-sm font-semibold mb-1">Название *</label><input name="title" required maxlength="120" value="' + v('title') + '" placeholder="Например: Межкомнатная дверь из дуба" class="w-full h-11 px-4 border border-gray-300 rounded-xl outline-none"></div>' +
+          '<div class="sm:col-span-2"><label class="block text-sm font-semibold mb-1">Название *</label><input name="title" required maxlength="120" value="' + v('title') + '" placeholder="Например: Ковёр из шерсти" class="w-full h-11 px-4 border border-gray-300 rounded-xl outline-none"></div>' +
+          
+          '<div><label class="block text-sm font-semibold mb-1">Категория *</label><select name="category" id="f-category" class="w-full h-11 px-4 border border-gray-300 rounded-xl outline-none bg-white">' + CATEGORIES.map(c => '<option value="' + esc(c) + '"' + (currentCat === c ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select></div>' +
+          
+          '<div id="doorTypeWrap" style="display:' + doorTypeDisplay + '"><label class="block text-sm font-semibold mb-1">Тип двери *</label><select name="doorType" id="f-doorType" class="w-full h-11 px-4 border border-gray-300 rounded-xl outline-none bg-white">' + DOOR_TYPES.map(t => '<option value="' + esc(t) + '"' + (existing && existing.doorType === t ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select></div>' +
+
           '<div><label class="block text-sm font-semibold mb-1">Стоимость, ₽ *</label><input name="price" type="number" min="0" required value="' + (existing ? existing.price : '') + '" placeholder="15000" class="w-full h-11 px-4 border border-gray-300 rounded-xl outline-none"></div>' +
           '<div><label class="block text-sm font-semibold mb-1">Город</label><input name="city" maxlength="80" value="' + v('city') + '" placeholder="Москва" class="w-full h-11 px-4 border border-gray-300 rounded-xl outline-none"></div>' +
-          '<div><label class="block text-sm font-semibold mb-1">Тип</label><select name="doorType" class="w-full h-11 px-4 border border-gray-300 rounded-xl outline-none bg-white">' + TYPES.map(t => '<option value="' + esc(t) + '"' + (existing && existing.doorType === t ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select></div>' +
-          '<div><label class="block text-sm font-semibold mb-1">Состояние</label><select name="condition" class="w-full h-11 px-4 border border-gray-300 rounded-xl outline-none bg-white">' + CONDITIONS.map(c => '<option value="' + esc(c) + '"' + (existing && existing.condition === c ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select></div>' +
-          '<div><label class="block text-sm font-semibold mb-1">Материал</label><input name="material" maxlength="60" value="' + v('material') + '" placeholder="Дуб, сосна, МДФ…" class="w-full h-11 px-4 border border-gray-300 rounded-xl outline-none"></div>' +
-          '<div><label class="block text-sm font-semibold mb-1">Цвет</label><input name="color" maxlength="60" value="' + v('color') + '" placeholder="Белый, венге…" class="w-full h-11 px-4 border border-gray-300 rounded-xl outline-none"></div>' +
+          
+          '<div><label class="block text-sm font-semibold mb-1">Цвет *</label><input name="color" maxlength="60" required value="' + v('color') + '" placeholder="Белый, венге…" class="w-full h-11 px-4 border border-gray-300 rounded-xl outline-none"></div>' +
+          '<div><label class="block text-sm font-semibold mb-1">Материал (необязательно)</label><input name="material" maxlength="60" value="' + v('material') + '" placeholder="Дуб, сосна, МДФ…" class="w-full h-11 px-4 border border-gray-300 rounded-xl outline-none"></div>' +
+          
           '<div class="sm:col-span-2"><label class="block text-sm font-semibold mb-1">Размеры</label><input name="size" maxlength="60" value="' + v('size') + '" placeholder="2000 × 800 мм" class="w-full h-11 px-4 border border-gray-300 rounded-xl outline-none"></div>' +
           '<div class="sm:col-span-2"><label class="block text-sm font-semibold mb-1">Описание</label><textarea name="description" maxlength="4000" rows="4" placeholder="Расскажите о товаре…" class="w-full px-4 py-3 border border-gray-300 rounded-xl outline-none resize-y">' + v('description') + '</textarea></div>' +
         '</div>' +
         (existing && existing.photos && existing.photos.length ? '<div><label class="block text-sm font-semibold mb-2">Текущие фотографии</label><div class="grid grid-cols-4 sm:grid-cols-6 gap-2" id="existingPhotos">' + existing.photos.map((p, i) => '<div class="aspect-square rounded-xl overflow-hidden border border-gray-200 relative" data-photo="' + i + '"><img src="' + esc(p) + '" class="w-full h-full object-cover" alt=""><button type="button" data-remove="' + i + '" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/70 text-white text-xs grid place-items-center hover:bg-red-600 transition">×</button></div>').join('') + '</div><p class="text-xs text-gray-400 mt-1">Нажмите × на фотографии, чтобы удалить её при сохранении.</p></div>' : '') +
-        '<div><label class="block text-sm font-semibold mb-2">' + (existing && existing.photos && existing.photos.length ? 'Добавить новые фотографии' : 'Фотографии') + '</label>' +
+        '<div><label class="block text-sm font-semibold mb-2">' + (existing && existing.photos && existing.photos.length ? 'Добавить новые фотографии' : 'Фотографии *') + '</label>' +
           '<label for="f-photos" class="block border-2 border-dashed border-gray-300 hover:border-blue-500 hover:bg-blue-50 rounded-2xl p-6 sm:p-8 text-center cursor-pointer transition"><div class="text-3xl mb-2">📷</div><p class="text-sm text-gray-500"><b>Нажмите, чтобы выбрать фото</b><br>JPG, PNG, WEBP · до 6 файлов · автоматическое сжатие</p><input type="file" id="f-photos" accept="image/*" multiple class="hidden"></label>' +
           '<div class="grid grid-cols-4 sm:grid-cols-6 gap-2 mt-3" id="previews"></div>' +
         '</div>' +
         '<div class="flex gap-3 flex-wrap pt-2"><button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 h-12 rounded-xl transition">' + (id ? 'Сохранить изменения' : 'Опубликовать') + '</button><a href="#/account" class="border border-gray-300 hover:border-gray-400 font-semibold px-6 h-12 rounded-xl grid place-items-center transition">Отмена</a></div>' +
       '</form></div></div>';
+
+    // Логика скрытия/показа типа двери
+    const catSelect = $('#f-category');
+    const doorWrap = $('#doorTypeWrap');
+    const doorSelect = $('#f-doorType');
+    catSelect.addEventListener('change', () => {
+      if (catSelect.value === 'Дверь') {
+        doorWrap.style.display = 'block';
+        doorSelect.required = true;
+      } else {
+        doorWrap.style.display = 'none';
+        doorSelect.required = false;
+      }
+    });
+    if (currentCat === 'Дверь') doorSelect.required = true;
 
     const fileInput = $('#f-photos');
     const previews = $('#previews');
@@ -966,18 +1003,26 @@
       const msg = $('#formMsg');
       msg.innerHTML = '';
       const btn = e.target.querySelector('button[type=submit]');
+      
+      // Проверка картинок
+      const keptPhotos = existing && existing.photos ? existing.photos.filter((_, i) => !removeIdx.has(i)) : [];
+      if (keptPhotos.length === 0 && pendingPhotos.length === 0) {
+        msg.innerHTML = '<div class="bg-red-50 border border-red-200 text-red-700 text-sm p-4 rounded-xl">Пожалуйста, добавьте хотя бы одну фотографию товара.</div>';
+        return;
+      }
+
       btn.disabled = true; btn.textContent = 'Сохранение…';
       try {
         const fd = new FormData(e.target);
         const data = {
-          title: fd.get('title'), price: Number(fd.get('price')) || 0, city: fd.get('city'),
-          doorType: fd.get('doorType'), condition: fd.get('condition'),
-          material: fd.get('material'), color: fd.get('color'), size: fd.get('size'),
+          title: fd.get('title'), price: Number(fd.get('price')) || 0, 
+          category: fd.get('category'),
+          doorType: fd.get('category') === 'Дверь' ? fd.get('doorType') : '',
+          color: fd.get('color'), material: fd.get('material'), size: fd.get('size'), city: fd.get('city'),
           description: fd.get('description')
         };
         if (id) {
-          const kept = (existing.photos || []).filter((_, i) => !removeIdx.has(i));
-          data.photos = kept.concat(pendingPhotos).slice(0, 10);
+          data.photos = keptPhotos.concat(pendingPhotos).slice(0, 10);
           updateListing(id, data);
           toast('Изменения сохранены', 'success');
           location.hash = '#/listing/' + id;
@@ -1175,10 +1220,10 @@
         '<div class="bg-white border border-gray-200 rounded-2xl p-4 sm:p-5 col-span-2 md:col-span-1"><div class="text-xs font-bold text-gray-500 uppercase tracking-wide">Средняя цена</div><div class="text-lg sm:text-2xl font-extrabold mt-1">' + money(avgPrice) + '</div><div class="text-xs text-gray-500 mt-1">по всем</div></div>' +
       '</div>' +
       '<div class="bg-white border border-gray-200 rounded-2xl p-4 sm:p-6 mb-6"><h2 class="text-lg font-bold mb-4">Управление объявлениями (' + listings.length + ')</h2>' +
-        (listings.length ? '<div class="overflow-x-auto border border-gray-200 rounded-xl"><table class="w-full text-sm min-w-[720px]"><thead class="bg-gray-50 text-xs font-bold text-gray-500 uppercase tracking-wide"><tr><th class="text-left p-3">Объявление</th><th class="text-left p-3">Цена</th><th class="text-left p-3">Тип</th><th class="text-left p-3">Город</th><th class="text-left p-3">Продавец</th><th class="text-left p-3">Дата</th><th class="p-3"></th></tr></thead><tbody>' +
+        (listings.length ? '<div class="overflow-x-auto border border-gray-200 rounded-xl"><table class="w-full text-sm min-w-[720px]"><thead class="bg-gray-50 text-xs font-bold text-gray-500 uppercase tracking-wide"><tr><th class="text-left p-3">Объявление</th><th class="text-left p-3">Категория</th><th class="text-left p-3">Цена</th><th class="text-left p-3">Продавец</th><th class="text-left p-3">Дата</th><th class="p-3"></th></tr></thead><tbody>' +
           listings.map(l => {
             const seller = DATA.users().find(x => x.id === l.userId);
-            return '<tr class="border-t border-gray-100 hover:bg-gray-50"><td class="p-3"><div class="flex items-center gap-3">' + (l.photos && l.photos.length ? '<img src="' + esc(l.photos[0]) + '" class="w-11 h-11 rounded-lg object-cover flex-none" alt="">' : '<div class="w-11 h-11 rounded-lg bg-gray-100 flex-none"></div>') + '<a href="#/listing/' + l.id + '" class="font-semibold hover:text-blue-600">' + esc(l.title) + '</a></div></td><td class="p-3 whitespace-nowrap">' + money(l.price) + '</td><td class="p-3">' + esc(l.doorType) + '</td><td class="p-3">' + esc(l.city || '—') + '</td><td class="p-3 text-xs text-gray-500">' + esc(seller?.email || '—') + '</td><td class="p-3 text-gray-500 whitespace-nowrap">' + fmtDate(l.createdAt) + '</td><td class="p-3"><div class="flex gap-2 justify-end"><a href="#/edit/' + l.id + '" class="border border-gray-300 hover:border-blue-600 hover:text-blue-600 text-xs font-semibold px-3 py-1.5 rounded-lg transition">Изменить</a><button data-adm-del="' + l.id + '" class="bg-red-50 text-red-600 hover:bg-red-600 hover:text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition">Удалить</button></div></td></tr>';
+            return '<tr class="border-t border-gray-100 hover:bg-gray-50"><td class="p-3"><div class="flex items-center gap-3">' + (l.photos && l.photos.length ? '<img src="' + esc(l.photos[0]) + '" class="w-11 h-11 rounded-lg object-cover flex-none" alt="">' : '<div class="w-11 h-11 rounded-lg bg-gray-100 flex-none"></div>') + '<a href="#/listing/' + l.id + '" class="font-semibold hover:text-blue-600">' + esc(l.title) + '</a></div></td><td class="p-3">' + esc(l.category) + (l.doorType ? ' / ' + esc(l.doorType) : '') + '</td><td class="p-3 whitespace-nowrap">' + money(l.price) + '</td><td class="p-3 text-xs text-gray-500">' + esc(seller?.email || '—') + '</td><td class="p-3 text-gray-500 whitespace-nowrap">' + fmtDate(l.createdAt) + '</td><td class="p-3"><div class="flex gap-2 justify-end"><a href="#/edit/' + l.id + '" class="border border-gray-300 hover:border-blue-600 hover:text-blue-600 text-xs font-semibold px-3 py-1.5 rounded-lg transition">Изменить</a><button data-adm-del="' + l.id + '" class="bg-red-50 text-red-600 hover:bg-red-600 hover:text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition">Удалить</button></div></td></tr>';
           }).join('') +
           '</tbody></table></div>' : '<p class="text-gray-500">Объявлений пока нет.</p>') +
       '</div>' +
@@ -1262,7 +1307,7 @@
 
   async function viewHelp() {
     const faq = [
-      ['Как найти нужный товар?', 'Откройте раздел «Каталог» и воспользуйтесь фильтрами: цена, тип, состояние, материал, цвет и город. Также можно ввести название или часть описания в строку поиска.'],
+      ['Как найти нужный товар?', 'Откройте раздел «Каталог» и воспользуйтесь фильтрами: цена, категория, материал, цвет. Также можно ввести название (например, "тюль") или часть описания в строку поиска.'],
       ['Кто может размещать объявления?', 'Объявления на площадке публикует только владелец сайта. Обычные пользователи могут просматривать каталог, ставить лайки, писать продавцу и просматривать историю.'],
       ['Как добавить товар в избранное?', 'Нажмите на сердечко в карточке объявления или на странице товара. Все сохранённые позиции доступны в разделе «Избранное».'],
       ['Как написать продавцу?', 'Откройте объявление и нажмите «Написать продавцу». Продавец получит уведомление и сможет вам ответить — вся переписка сохранится в разделе «Сообщения».'],
