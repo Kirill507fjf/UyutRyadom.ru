@@ -492,11 +492,9 @@
     const box = $('#headerActions');
     const parts = [];
 
+    // Кнопка "Разместить" ДОСТУПНА ТОЛЬКО ВЛАДЕЛЬЦУ САЙТА
     if (u && u.role === 'owner') {
       parts.push('<a href="#/create" class="hidden sm:inline-flex items-center bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition">Разместить</a>');
-    } else {
-      // Обычным пользователям показываем заблокированную кнопку
-      parts.push('<button id="needOwnerBtn" class="hidden sm:inline-flex items-center bg-gray-100 text-gray-400 cursor-not-allowed text-sm font-semibold px-4 py-2 rounded-xl transition" title="Доступно только создателю сайта">🔒 Разместить</button>');
     }
 
     if (u) {
@@ -522,6 +520,7 @@
         items.push(['#/favorites', 'Избранное']);
         items.push(['#/notifications', 'Уведомления']);
         items.push(['#/history', 'История']);
+        // В мобильном меню кнопка тоже только для владельца
         if (u.role === 'owner') {
           items.push(['#/create', 'Разместить']);
           items.push(['#/admin', 'Панель владельца']);
@@ -535,12 +534,6 @@
 
     const lo = $('#logoutBtn');
     if (lo) lo.addEventListener('click', () => { logout(); toast('Вы вышли'); location.hash = '#/'; route(); });
-
-    const no = $('#needOwnerBtn');
-    if (no) no.addEventListener('click', (e) => {
-      e.preventDefault();
-      toast('Размещение объявлений доступно только создателю сайта', 'error');
-    });
   }
 
   function updateNavActive() {
